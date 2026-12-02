@@ -32,4 +32,9 @@ class Order extends Model
     {
         return $this->belongsTo(Voucher::class, 'voucher_id');
     }
+    
+        public function review()
+    {
+        return $this->hasOne(Review::class, 'order_id');
+    }
 }

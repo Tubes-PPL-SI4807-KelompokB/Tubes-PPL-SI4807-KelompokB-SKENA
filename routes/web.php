@@ -72,7 +72,7 @@ Route::middleware('auth')->group(function () {
     Route::resource('payments', PaymentController::class)->only(['index', 'create', 'store', 'show', 'update', 'destroy']); // PBI-13
     Route::resource('work-progress', WorkProgressController::class)->only(['index', 'show', 'update']); // PBI-14
     Route::resource('messages', MessageController::class)->only(['index', 'store']);               // PBI-15
-    Route::resource('reviews', ReviewController::class)->only(['index', 'store']);                 // PBI-16
+    Route::resource('reviews', ReviewController::class)->only(['index', 'store', 'update', 'destroy']);// PBI-16
     Route::resource('notifications', NotificationController::class)->only(['index', 'update']);    // PBI-17
     Route::resource('reports', ReportController::class)->only(['index', 'create', 'store']);       // PBI-18
 });
@@ -89,4 +89,5 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::resource('categories', ServiceCategoryController::class);                               // PBI-05
     Route::resource('vouchers', VoucherController::class);                                         // PBI-09
     Route::resource('reports', ReportController::class)->only(['index', 'update']);                // PBI-18
+
 });
