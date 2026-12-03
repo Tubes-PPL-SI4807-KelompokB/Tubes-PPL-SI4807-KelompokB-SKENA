@@ -70,6 +70,23 @@
                 <input type="file" name="avatar" accept=".jpg,.jpeg,.png,.webp" class="sr-only"
                        @change="const f = $event.target.files[0]; preview = f ? URL.createObjectURL(f) : null">
             </label>
+            {{-- PBI-02: skill unggulan --}}
+            <div class="w-full h-px bg-border my-2.5"></div>
+            <div class="w-full text-left">
+                <div class="flex justify-between items-center gap-2">
+                    <span class="text-[15px] leading-[1.2] font-semibold">Skill Unggulan</span>
+                    <a href="{{ route('skills.index') }}" class="text-[13px] font-semibold text-primary hover:text-primary-hover">Kelola Skill</a>
+                </div>
+                @if($user->userSkills->isEmpty())
+                    <p class="mt-2 text-[13px] leading-[1.45] text-on-surface-muted">Belum ada skill unggulan. Tandai skillmu sebagai unggulan agar tampil di sini.</p>
+                @else
+                    <ul class="mt-2.5 flex flex-wrap gap-1.5" role="list">
+                        @foreach($user->userSkills as $us)
+                            <li class="h-7 px-3 rounded-full bg-tint text-[#346284] text-[13px] leading-7 max-w-full truncate">{{ $us->skill->name }} · {{ $us->level_label }}</li>
+                        @endforeach
+                    </ul>
+                @endif
+            </div>
             <div class="w-full h-px bg-border my-2.5"></div>
             <div class="w-full flex justify-between items-center text-left">
                 <div>

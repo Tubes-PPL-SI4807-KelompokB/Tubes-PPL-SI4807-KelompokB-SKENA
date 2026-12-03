@@ -62,7 +62,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/verifikasi/berhasil', [VerificationController::class, 'done'])->name('verification.done');      // TIM-A ta-3
     Route::resource('profile', ProfileController::class)->only(['index', 'edit', 'update']);        // PBI-01
     Route::resource('experiences', ExperienceController::class);                                    // PBI-01
-    Route::resource('skills', SkillController::class);                                              // PBI-02
+    Route::patch('skills/{skill}/featured', [SkillController::class, 'toggleFeatured'])->name('skills.featured'); // PBI-02
+    Route::resource('skills', SkillController::class)->only(['index', 'create', 'store', 'update', 'destroy'])
+        ->middlewareFor(['store', 'update'], 'verified.student');                                   // PBI-02
     Route::patch('services/{service}/status', [ServiceController::class, 'toggleStatus'])->middleware('verified.student')->name('services.status'); // PBI-04
     Route::resource('services', ServiceController::class)->except(['show'])
         ->middlewareFor(['create', 'store', 'edit', 'update'], 'verified.student');                     // PBI-04

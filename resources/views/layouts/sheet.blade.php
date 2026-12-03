@@ -65,6 +65,7 @@
                 {!! $navItem('Chat', 'chat_bubble', route('messages.index'), request()->routeIs('messages.*')) !!}
                 {!! $navItem('Wishlist', 'favorite', route('favorites.index'), request()->routeIs('favorites.*')) !!}
                 {!! $navItem('Jasa Saya', 'storefront', route('services.index'), request()->routeIs('services.*')) !!}
+                {!! $navItem('Skill', 'workspace_premium', route('skills.index'), request()->routeIs('skills.*')) !!}
                 {!! $navItem('Portofolio', 'folder_open', route('portfolios.index'), request()->routeIs('portfolios.*')) !!}
                 {!! $navItem('Profil', 'person', route('profile.index'), request()->routeIs('profile.*')) !!}
             @else
