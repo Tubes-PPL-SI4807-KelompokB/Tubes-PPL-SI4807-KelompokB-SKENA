@@ -26,6 +26,7 @@
     if ($maxPrice !== null) $activeFilters[] = 'Harga maks. Rp' . number_format($maxPrice, 0, ',', '.');
     if ($minRating) $activeFilters[] = 'Rating min. ' . $minRating;
     if ($duration !== '') $activeFilters[] = 'Durasi: ' . $duration;
+    $savedSearchErrors = $errors->getBag('savedSearch');
 @endphp
 
 @if($ratingUnavailable)
@@ -34,7 +35,6 @@
     </div>
 @endif
 
-{{-- JUDUL --}}
 <div class="browse-head">
     <div>
         <div class="kicker">Jelajahi Jasa</div>
@@ -43,7 +43,6 @@
     </div>
 </div>
 
-{{-- BARIS KONTROL (menempel di bawah header) --}}
 <form class="browse-bar subbar" method="GET" action="{{ route('home') }}" role="search">
     @if($cat)<input type="hidden" name="kategori" value="{{ $cat }}">@endif
     @foreach(['kategori_id' => $categoryId, 'harga_min' => $minPrice, 'harga_max' => $maxPrice, 'rating_min' => $minRating, 'durasi' => $duration] as $filterName => $filterValue)
@@ -82,7 +81,42 @@
     </div>
 @endif
 
-{{-- HASIL --}}
+@if($authUser)
+    <div class="result-line">
+        <h2>Filter pencarian</h2>
+        <button type="button" class="btn-line" onclick="document.getElementById('saveSearchDialog').hidden=false">
+            <span class="msr">bookmark</span> Simpan Pencarian
+        </button>
+    </div>
+    <div class="dialog-wrap" id="saveSearchDialog" @if(!$savedSearchErrors->any()) hidden @endif>
+        <form class="dialog" method="POST" action="{{ route('saved-searches.store') }}">
+            @csrf
+            <span class="di"><span class="msr">bookmark</span></span>
+            <h2>Simpan Pencarian</h2>
+            <p>Simpan kata kunci dan filter agar dapat dipakai lagi.</p>
+            <label>
+                <span class="sr-only">Nama pencarian</span>
+                <input class="input" type="text" name="name" value="{{ old('name', $q ?: 'Pencarian jasa') }}" maxlength="150" required>
+            </label>
+            <input type="hidden" name="keyword" value="{{ $q }}">
+            <input type="hidden" name="filters[category_id]" value="{{ $categoryId }}">
+            <input type="hidden" name="filters[category_slug]" value="{{ $cat }}">
+            <input type="hidden" name="filters[min_price]" value="{{ $minPrice }}">
+            <input type="hidden" name="filters[max_price]" value="{{ $maxPrice }}">
+            <input type="hidden" name="filters[min_rating]" value="{{ $minRating }}">
+            <input type="hidden" name="filters[duration]" value="{{ $duration }}">
+            <input type="hidden" name="filters[sort]" value="{{ $sort }}">
+            @foreach($savedSearchErrors->all() as $error)
+                <p class="text-danger">{{ $error }}</p>
+            @endforeach
+            <div class="acts">
+                <button type="button" class="btn-line" onclick="document.getElementById('saveSearchDialog').hidden=true">Batal</button>
+                <button type="submit" class="btn-primary">Simpan Pencarian</button>
+            </div>
+        </form>
+    </div>
+@endif
+
 <section class="browse-results" aria-labelledby="resultTitle">
     <div class="result-line">
         <h2 id="resultTitle">
@@ -152,7 +186,6 @@
                         @if($authUser && $authUser->id === $s['providerId'])
                             <span class="btn-tint" aria-disabled="true" title="Ini jasa milikmu">Jasa Kamu</span>
                         @else
-                            {{-- Tamu diarahkan ke login lalu kembali ke form request --}}
                             <a class="btn-tint" href="{{ $s['orderUrl'] }}" aria-label="Pesan {{ $s['title'] }}">Pesan <svg class="ic xs"><use href="#i-right"/></svg></a>
                         @endif
                     </div>

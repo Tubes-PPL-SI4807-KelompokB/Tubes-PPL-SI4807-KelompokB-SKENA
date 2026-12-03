@@ -16,14 +16,22 @@ class SavedSearchController extends Controller
 {
     public function index(Request $request)
     {
+        $q = trim((string) $request->query('q', ''));
+        $sort = $request->query('urut', 'terbaru');
+
         $savedSearches = SavedSearch::where('user_id', $request->user()->id)
-            ->latest()
+            ->when($q !== '', fn ($query) => $query->where(fn ($sub) => $sub
+                ->where('name', 'like', "%{$q}%")
+                ->orWhere('keyword', 'like', "%{$q}%")))
+            ->when($sort === 'lama', fn ($query) => $query->oldest())
+            ->when($sort === 'nama', fn ($query) => $query->orderBy('name'))
+            ->when(!in_array($sort, ['lama', 'nama'], true), fn ($query) => $query->latest())
             ->paginate(12)
             ->withQueryString();
 
         $categories = ServiceCategory::orderBy('nama_kategori')->get(['id', 'nama_kategori']);
 
-        return view('saved-searches.index', compact('savedSearches', 'categories'));
+        return view('saved-searches.index', compact('savedSearches', 'categories', 'q', 'sort'));
     }
 
     public function store(SavedSearchRequest $request)

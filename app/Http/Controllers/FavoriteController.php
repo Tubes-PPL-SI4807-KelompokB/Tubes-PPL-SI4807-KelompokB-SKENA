@@ -16,6 +16,9 @@ class FavoriteController extends Controller
 {
     public function index(Request $request)
     {
+        $categoryId = $request->integer('category') ?: null;
+        $sort = $request->query('urut', 'terbaru');
+
         $favorites = Favorite::with([
                 'service:id,provider_id,category_id,judul,deskripsi,harga,durasi,status',
                 'service.category:id,nama_kategori',
@@ -29,18 +32,17 @@ class FavoriteController extends Controller
                         ->orWhere('deskripsi', 'like', "%{$keyword}%")
                 );
             })
-            ->when($request->filled('category'), function ($query) use ($request) {
-                $query->whereHas('service', fn ($service) =>
-                    $service->where('category_id', $request->integer('category'))
-                );
-            })
-            ->latest()
+            ->when($categoryId, fn ($query) => $query->whereHas('service', fn ($service) =>
+                $service->where('category_id', $categoryId)
+            ))
+            ->when($sort === 'lama', fn ($query) => $query->oldest())
+            ->when($sort !== 'lama', fn ($query) => $query->latest())
             ->paginate(12)
             ->withQueryString();
 
         $categories = ServiceCategory::orderBy('nama_kategori')->get(['id', 'nama_kategori']);
 
-        return view('favorites.index', compact('favorites', 'categories'));
+        return view('favorites.index', compact('favorites', 'categories', 'categoryId', 'sort'));
     }
 
     public function store(FavoriteRequest $request)

@@ -2,12 +2,12 @@
 
 namespace Tests\Feature;
 
-use Tests\TestCase;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use App\Models\Favorite;
 use App\Models\Service;
 use App\Models\ServiceCategory;
 use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
 
 /**
  * FavoriteTest – PBI-07
@@ -107,5 +107,28 @@ class FavoriteTest extends TestCase
             ->assertForbidden();
         $this->actingAs($this->other)->delete(route('favorites.destroy', $favorite))
             ->assertForbidden();
+    }
+
+    public function test_wishlist_list_is_private_and_can_be_filtered(): void
+    {
+        Favorite::create([
+            'user_id' => $this->owner->id,
+            'service_id' => $this->service->id,
+            'note' => 'Catatan saya',
+        ]);
+        Favorite::create([
+            'user_id' => $this->other->id,
+            'service_id' => $this->service->id,
+            'note' => 'Catatan privat',
+        ]);
+
+        $this->actingAs($this->owner)->get(route('favorites.index', ['q' => 'PPT']))
+            ->assertOk()
+            ->assertSee('Desain PPT Sidang')
+            ->assertSee('Catatan saya')
+            ->assertDontSee('Catatan privat');
+
+        $this->actingAs($this->owner)->get(route('favorites.index', ['q' => 'tidak-ada']))
+            ->assertSee('Wishlist masih kosong');
     }
 }

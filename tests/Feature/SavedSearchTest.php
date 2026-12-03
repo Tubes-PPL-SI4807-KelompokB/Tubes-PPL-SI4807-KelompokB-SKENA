@@ -2,15 +2,15 @@
 
 namespace Tests\Feature;
 
-use Tests\TestCase;
-use Illuminate\Foundation\Testing\RefreshDatabase;
-use App\Models\SavedSearch;
 use App\Models\Order;
 use App\Models\Review;
+use App\Models\SavedSearch;
 use App\Models\Service;
 use App\Models\ServiceCategory;
 use App\Models\ServiceRequest;
 use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
 
 /**
  * SavedSearchTest – PBI-08
@@ -163,6 +163,25 @@ class SavedSearchTest extends TestCase
             ->assertSee($matchingService->judul)
             ->assertDontSee($unratedService->judul)
             ->assertSee('Filter diterapkan:');
+    }
+
+    public function test_saved_search_list_is_private_and_searchable(): void
+    {
+        SavedSearch::create([
+            'user_id' => $this->owner->id,
+            'name' => 'Tutor SQL murah',
+            'keyword' => 'SQL',
+        ]);
+        SavedSearch::create([
+            'user_id' => $this->other->id,
+            'name' => 'Pencarian privat',
+            'keyword' => 'Rahasia',
+        ]);
+
+        $this->actingAs($this->owner)->get(route('saved-searches.index', ['q' => 'Tutor']))
+            ->assertOk()
+            ->assertSee('Tutor SQL murah')
+            ->assertDontSee('Pencarian privat');
     }
 
     private function makeService(User $provider, ServiceCategory $category, string $title, int $price, string $duration): Service

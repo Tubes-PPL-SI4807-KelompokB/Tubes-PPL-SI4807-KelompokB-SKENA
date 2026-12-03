@@ -60,8 +60,18 @@ Route::middleware('auth')->group(function () {
     Route::resource('portfolios', PortfolioController::class);                                      // PBI-06
     Route::resource('favorites', FavoriteController::class)->only(['index', 'store', 'update', 'destroy']);   // PBI-07
     Route::resource('saved-searches', SavedSearchController::class)->only(['index', 'store', 'update', 'destroy']); // PBI-08
-    Route::resource('requests', ServiceRequestController::class);                                   // PBI-10
-    Route::resource('orders', OrderController::class);                                              // PBI-11
+    Route::resource('requests', ServiceRequestController::class)
+        ->middlewareFor(['create', 'store', 'edit', 'update'], 'verified.student');                  // PBI-10
+    Route::get('orders/incoming-requests', [OrderController::class, 'incomingRequests'])
+        ->name('orders.incoming');
+    Route::post('requests/{id}/accept', [OrderController::class, 'acceptRequest'])
+        ->whereNumber('id')->middleware('verified.student')
+        ->name('requests.accept');
+    Route::post('requests/{id}/reject', [OrderController::class, 'rejectRequest'])
+        ->whereNumber('id')->middleware('verified.student')
+        ->name('requests.reject');
+    Route::resource('orders', OrderController::class)->only(['index', 'show', 'update'])
+        ->middlewareFor('update', 'verified.student');                                             // PBI-11
     Route::resource('orders.negotiations', NegotiationController::class)->shallow();               // PBI-12
     Route::resource('payments', PaymentController::class)->only(['index', 'show', 'store']);       // PBI-13
     Route::resource('work-progress', WorkProgressController::class)->only(['index', 'show', 'update']); // PBI-14
