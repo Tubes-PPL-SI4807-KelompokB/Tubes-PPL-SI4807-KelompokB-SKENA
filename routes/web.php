@@ -46,45 +46,22 @@ Route::middleware('guest')->group(function () {
 
 // ── Publik ─────────────────────────────────────────────────────────────────
 Route::get('/', [SearchController::class, 'index'])->name('home');                                  // FR-25
+Route::get('/jelajahi', [SearchController::class, 'index'])->name('catalog');
 Route::get('/services/{service}', [ServiceDetailController::class, 'show'])->name('services.show'); // FR-26
 Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
 
 // ── Authenticated ──────────────────────────────────────────────────────────
 Route::middleware('auth')->group(function () {
-<<<<<<< Updated upstream
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');             // FR-04
-=======
-    Route::get('/verifikasi', [VerificationController::class, 'notice'])->name('verification.notice');           // TIM-A ta-2
-    Route::post('/verifikasi', [VerificationController::class, 'verify'])->name('verification.verify');
-    Route::post('/verifikasi/kirim-ulang', [VerificationController::class, 'resend'])->middleware('throttle:6,1')->name('verification.resend');
-    Route::get('/verifikasi/berhasil', [VerificationController::class, 'done'])->name('verification.done');      // TIM-A ta-3
->>>>>>> Stashed changes
     Route::resource('profile', ProfileController::class)->only(['index', 'edit', 'update']);        // PBI-01
     Route::resource('experiences', ExperienceController::class);                                    // PBI-01
     Route::resource('skills', SkillController::class);                                              // PBI-02
     Route::resource('services', ServiceController::class)->except(['show']);                        // PBI-04
     Route::resource('portfolios', PortfolioController::class);                                      // PBI-06
-<<<<<<< Updated upstream
-    Route::resource('favorites', FavoriteController::class)->only(['index', 'store', 'destroy']);   // PBI-07
-    Route::resource('saved-searches', SavedSearchController::class)->only(['index', 'store', 'destroy']); // PBI-08
-    Route::resource('requests', ServiceRequestController::class);                                   // PBI-10
-    Route::resource('orders', OrderController::class);                                              // PBI-11
-=======
     Route::resource('favorites', FavoriteController::class)->only(['index', 'store', 'update', 'destroy']);   // PBI-07
     Route::resource('saved-searches', SavedSearchController::class)->only(['index', 'store', 'update', 'destroy']); // PBI-08
-    Route::resource('requests', ServiceRequestController::class)
-        ->middlewareFor(['create', 'store', 'edit', 'update'], 'verified.student');                                // PBI-10
-    Route::get('orders/incoming-requests', [OrderController::class, 'incomingRequests'])
-        ->name('orders.incoming');
-    Route::post('requests/{id}/accept', [OrderController::class, 'acceptRequest'])
-        ->whereNumber('id')->middleware('verified.student')
-        ->name('requests.accept');
-    Route::post('requests/{id}/reject', [OrderController::class, 'rejectRequest'])
-        ->whereNumber('id')->middleware('verified.student')
-        ->name('requests.reject');
-    Route::resource('orders', OrderController::class)->only(['index', 'show', 'update'])
-        ->middlewareFor('update', 'verified.student');          // PBI-11
->>>>>>> Stashed changes
+    Route::resource('requests', ServiceRequestController::class);                                   // PBI-10
+    Route::resource('orders', OrderController::class);                                              // PBI-11
     Route::resource('orders.negotiations', NegotiationController::class)->shallow();               // PBI-12
     Route::resource('payments', PaymentController::class)->only(['index', 'show', 'store']);       // PBI-13
     Route::resource('work-progress', WorkProgressController::class)->only(['index', 'show', 'update']); // PBI-14

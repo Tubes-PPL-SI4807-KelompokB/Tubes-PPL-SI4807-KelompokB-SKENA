@@ -3,31 +3,63 @@
 namespace App\Http\Controllers;
 
 use App\Http\Controllers\Controller;
-<<<<<<< Updated upstream
-=======
 use App\Models\Favorite;
 use App\Models\Review;
 use App\Models\Service;
 use App\Models\ServiceCategory;
->>>>>>> Stashed changes
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
+use Illuminate\Support\Facades\Schema;
 
 /**
- * SearchController – FR-25
+ * SearchController – FR-25 (Jelajahi Jasa)
  * PIC: Rizal
  */
 class SearchController extends Controller
 {
-    /** FR-25 – daftar */
-    public function index()
-    {
-<<<<<<< Updated upstream
-        return view('home.index');
-    }
+    /** Kategori: slug => label */
+    public const CATEGORIES = [
+        'desain'  => 'Desain',
+        'data'    => 'Olah Data',
+        'video'   => 'Video',
+        'tutor'   => 'Tutor',
+        'dokumen' => 'Dokumen',
+        'web'     => 'Web',
+    ];
 
-    /** FR-25 – form tambah */
-    public function create() {}
-=======
+    public const SORTS = [
+        'terbaru'  => 'Terbaru',
+        'rating'   => 'Rating tertinggi',
+        'termurah' => 'Harga termurah',
+        'termahal' => 'Harga termahal',
+    ];
+
+    /** Gambar sampul per kelompok kategori (sampai jasa punya foto sendiri) */
+    private const IMAGES = [
+        'desain'  => 'jasa-ppt.jpg',
+        'data'    => 'jasa-olah-data.jpg',
+        'video'   => 'jasa-video.jpg',
+        'tutor'   => 'jasa-tutor-koding.jpg',
+        'dokumen' => 'jasa-dokumen.jpg',
+        'web'     => 'jasa-web.jpg',
+    ];
+
+    /** Kata kunci nama kategori (tabel service_categories) => slug filter */
+    private const KEYWORDS = [
+        'desain' => 'desain', 'foto' => 'desain',
+        'data'   => 'data',   'office' => 'data', 'excel' => 'data',
+        'video'  => 'video',  'animasi' => 'video',
+        'tutor'  => 'tutor',  'akademik' => 'tutor',
+        'dokumen' => 'dokumen', 'tulis' => 'dokumen',
+        'web'    => 'web',    'teknologi' => 'web',
+    ];
+
+    /** FR-25 – daftar jasa aktif dengan pencarian, filter kategori, dan urutan */
+    public function index(Request $request)
+    {
+        $hasReviewSchema = Schema::hasColumn('reviews', 'reviewed_user_id')
+            && Schema::hasColumn('reviews', 'rating')
+            && Schema::hasColumn('reviews', 'status');
         $q    = trim((string) $request->query('q', ''));
         $cat  = array_key_exists($request->query('kategori'), self::CATEGORIES) ? $request->query('kategori') : null;
         $sort = array_key_exists($request->query('urut'), self::SORTS) ? $request->query('urut') : 'terbaru';
@@ -56,17 +88,20 @@ class SearchController extends Controller
             ->when($minPrice !== null, fn ($query) => $query->where('harga', '>=', $minPrice))
             ->when($maxPrice !== null, fn ($query) => $query->where('harga', '<=', $maxPrice))
             ->when($duration !== '', fn ($query) => $query->where('durasi', 'like', "%{$duration}%"))
-            ->when($minRating, fn ($query) => $query->whereIn(
+            ->when($minRating !== null && $hasReviewSchema, fn ($query) => $query->whereIn(
                 'provider_id',
-                Review::visible()
+                Review::query()
+                    ->where('status', 'tampil')
                     ->select('reviewed_user_id')
                     ->groupBy('reviewed_user_id')
                     ->havingRaw('AVG(rating) >= ?', [$minRating])
             ))
+            ->when($minRating !== null && !$hasReviewSchema, fn ($query) => $query->whereRaw('1 = 0'))
             ->when($sort === 'termurah', fn ($query) => $query->orderBy('harga'))
             ->when($sort === 'termahal', fn ($query) => $query->orderByDesc('harga'))
-            ->when($sort === 'rating', fn ($query) => $query->orderByDesc(
-                Review::visible()
+            ->when($sort === 'rating' && $hasReviewSchema, fn ($query) => $query->orderByDesc(
+                Review::query()
+                    ->where('status', 'tampil')
                     ->selectRaw('AVG(rating)')
                     ->whereColumn('reviewed_user_id', 'services.provider_id')
                     ->limit(1)
@@ -81,12 +116,15 @@ class SearchController extends Controller
                 ->pluck('id', 'service_id')
             : collect();
 
-        $reviewStats = Review::visible()
-            ->whereIn('reviewed_user_id', $paginator->getCollection()->pluck('provider_id')->unique())
-            ->selectRaw('reviewed_user_id, AVG(rating) as average_rating, COUNT(*) as review_count')
-            ->groupBy('reviewed_user_id')
-            ->get()
-            ->keyBy('reviewed_user_id');
+        $reviewStats = $hasReviewSchema
+            ? Review::query()
+                ->where('status', 'tampil')
+                ->whereIn('reviewed_user_id', $paginator->getCollection()->pluck('provider_id')->unique())
+                ->selectRaw('reviewed_user_id, AVG(rating) as average_rating, COUNT(*) as review_count')
+                ->groupBy('reviewed_user_id')
+                ->get()
+                ->keyBy('reviewed_user_id')
+            : collect();
 
         $paginator->setCollection($paginator->getCollection()->map(
             fn (Service $s) => $this->toCard($s, $groups, $favoriteIds, $reviewStats)
@@ -113,6 +151,9 @@ class SearchController extends Controller
             'minPrice'   => $minPrice,
             'maxPrice'   => $maxPrice,
             'minRating'  => $minRating,
+            'ratingUnavailable' => !$hasReviewSchema && (
+                $request->query('rating_min') !== null || $sort === 'rating'
+            ),
             'duration'   => $duration,
             'categoryName' => $categoryId ? ServiceCategory::whereKey($categoryId)->value('nama_kategori') : null,
         ]);
@@ -127,24 +168,22 @@ class SearchController extends Controller
     private function groupOf(?string $categoryName): ?string
     {
         $name = Str::lower((string) $categoryName);
->>>>>>> Stashed changes
 
-    /** FR-25 – simpan */
-    public function store(Request $request) {}
+        foreach (self::KEYWORDS as $keyword => $slug) {
+            if (Str::contains($name, $keyword)) {
+                return $slug;
+            }
+        }
 
-    /** FR-25 – detail */
-    public function show($id) {}
+        return null;
+    }
 
-    /** FR-25 – form edit */
-    public function edit($id) {}
+    /** Foto contoh kategori untuk thumbnail jasa (dipakai juga form request PBI-10) */
+    public static function imageFor(?string $categoryName): string
+    {
+        return self::IMAGES[(new self)->groupOf($categoryName)] ?? 'jasa-ppt.jpg';
+    }
 
-<<<<<<< Updated upstream
-    /** FR-25 – update */
-    public function update(Request $request, $id) {}
-
-    /** FR-25 – hapus */
-    public function destroy($id) {}
-=======
     /** Bentuk data kartu katalog yang dipakai view home.index */
     private function toCard(Service $s, $groups, $favoriteIds, $reviewStats): array
     {
@@ -171,5 +210,4 @@ class SearchController extends Controller
             'orderUrl'   => route('requests.create', ['service_id' => $s->id]),
         ];
     }
->>>>>>> Stashed changes
 }
