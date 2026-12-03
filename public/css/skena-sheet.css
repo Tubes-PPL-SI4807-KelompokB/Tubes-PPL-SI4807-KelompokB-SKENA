@@ -491,3 +491,9 @@ html{scroll-padding-top:120px}
   .browse-bar .sort{order:1;height:44px}
   .browse-bar .chips{order:2}
 }
+
+/* Drawer berkelompok (Transaksi / Toko Saya): badge di kanan, pemisah sebelum Profil */
+.drawer nav .grp{padding:16px 16px 6px;color:var(--p)}
+.drawer nav a em{margin-left:auto;background:var(--p);color:#fff;font-weight:700}
+.drawer nav a.on em{background:#fff;color:var(--p)}
+.drawer nav .sep{border:0;border-top:1px solid var(--line);margin:10px 16px}
