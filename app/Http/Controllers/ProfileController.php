@@ -18,7 +18,10 @@ class ProfileController extends Controller
     /** PBI-01 – Tampilkan Profil Pengguna */
     public function index()
     {
-        $user = Auth::user()->load('role', 'profile', 'experiences');
+        $user = Auth::user()->load([
+            'role', 'profile', 'experiences',
+            'userSkills' => fn ($q) => $q->featured()->with('skill')->latest('updated_at'), // PBI-02: skill unggulan
+        ]);
         return view('profile.index', compact('user'));
     }
 

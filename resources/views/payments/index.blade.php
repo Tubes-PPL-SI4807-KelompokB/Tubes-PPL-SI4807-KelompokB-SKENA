@@ -19,7 +19,7 @@
     </label>
 
     <div class="flex gap-2 ml-auto">
-        @foreach([['semua','Semua'], ['menunggu','Menunggu'], ['lunas','Lunas']] as [$val, $label])
+        @foreach([['semua','Semua'], ['menunggu','Menunggu'], ['lunas','Lunas'], ['ditolak','Ditolak']] as [$val, $label])
             <a
                 href="{{ route('payments.index', ['filter' => $val, 'search' => request('search')]) }}"
                 class="h-[44px] px-5 rounded-full font-semibold text-[14px] border whitespace-nowrap flex items-center
@@ -34,9 +34,7 @@
 <div class="pt-2 pb-8">
     <div class="text-label-sm text-primary tracking-widest uppercase">RIWAYAT</div>
     <div class="flex items-center gap-[14px] mt-[10px]">
-        <span class="inline-flex h-[30px] items-center px-[14px] rounded-full bg-primary text-white font-bold text-[13px]">PBI-13</span>
-        <h1 class="m-0 text-headline-lg">Manajemen Pembayaran</h1>
-        <span class="text-[14px] font-semibold text-on-surface-muted">Sprint 1</span>
+        <h1 class="m-0 text-headline-lg">Pembayaran</h1>
     </div>
     <p class="mt-[10px] text-body-md text-on-surface-muted">
         Bukti bisa diubah atau dihapus selama belum dikonfirmasi penyedia.
@@ -83,7 +81,7 @@
                  style="grid-template-columns:2.4fr 1fr 1.6fr 1fr 1.5fr 1fr">
                 <div>
                     <a href="{{ route('payments.show', $pay) }}" class="font-semibold text-[14px] leading-snug text-on-surface hover:text-primary transition-colors block">
-                        {{ $pay->order?->service?->title ?? 'Desain PPT Presentasi Sidang' }}
+                        {{ $pay->order?->service?->judul ?? 'Jasa SKENA' }}
                     </a>
                     <div class="text-[12px] text-on-surface-muted mt-0.5">
                         <a href="{{ route('payments.show', $pay) }}" class="text-primary hover:underline font-medium">
@@ -150,6 +148,11 @@
                             class="w-9 h-9 rounded-full border border-border grid place-items-center text-on-error-container hover:bg-error-container p-0">
                             <span class="msr" style="font-size:18px">delete</span>
                         </button>
+                    @elseif($canManageProof && $pay->status === 'ditolak')
+                        <a href="{{ route('payments.create', ['order_id' => $pay->order_id]) }}"
+                           class="h-9 px-4 rounded-full bg-primary text-white font-semibold text-[13px] flex items-center hover:bg-primary-hover whitespace-nowrap">
+                            Unggah Ulang
+                        </a>
                     @elseif($canManageProof && $pay->status === 'menunggu_pembayaran')
                         <a href="{{ route('payments.create', ['order_id' => $pay->order_id]) }}"
                            class="h-9 px-4 rounded-full bg-primary text-white font-semibold text-[13px] flex items-center hover:bg-primary-hover">

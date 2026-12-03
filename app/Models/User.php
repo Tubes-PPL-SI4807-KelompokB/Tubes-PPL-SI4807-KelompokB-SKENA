@@ -65,6 +65,12 @@ class User extends Authenticatable
         return $this->hasOne(Profile::class);
     }
 
+    /** PBI-02: skill milik pengguna (tingkat, pengalaman, bukti, unggulan). */
+    public function userSkills()
+    {
+        return $this->hasMany(UserSkill::class);
+    }
+
     public function userNotifications()
     {
     return $this->hasMany(Notification::class, 'user_id');

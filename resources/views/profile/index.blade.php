@@ -44,9 +44,7 @@
     <div class="pt-10 pb-8">
         <div class="{{ $kicker }}">AKUN SAYA</div>
         <div class="flex flex-wrap items-center gap-x-3.5 gap-y-2 mt-2.5">
-            <span class="h-[30px] px-3.5 rounded-full bg-primary text-white text-[13px] leading-[30px] font-bold">PBI-01</span>
-            <h1 class="m-0 text-[26px] sm:text-[32px] leading-[1.15] tracking-[-0.02em] font-bold">Manajemen Profil Pengguna</h1>
-            <span class="text-[14px] font-semibold text-on-surface-muted">Sprint 1</span>
+            <h1 class="m-0 text-[26px] sm:text-[32px] leading-[1.15] tracking-[-0.02em] font-bold">Profil Saya</h1>
         </div>
         <p class="mt-2.5 text-[15px] leading-normal text-on-surface-muted">Profil ini terlihat oleh pencari dan penyedia jasa lain.</p>
     </div>
@@ -72,6 +70,23 @@
                 <input type="file" name="avatar" accept=".jpg,.jpeg,.png,.webp" class="sr-only"
                        @change="const f = $event.target.files[0]; preview = f ? URL.createObjectURL(f) : null">
             </label>
+            {{-- PBI-02: skill unggulan --}}
+            <div class="w-full h-px bg-border my-2.5"></div>
+            <div class="w-full text-left">
+                <div class="flex justify-between items-center gap-2">
+                    <span class="text-[15px] leading-[1.2] font-semibold">Skill Unggulan</span>
+                    <a href="{{ route('skills.index') }}" class="text-[13px] font-semibold text-primary hover:text-primary-hover">Kelola Skill</a>
+                </div>
+                @if($user->userSkills->isEmpty())
+                    <p class="mt-2 text-[13px] leading-[1.45] text-on-surface-muted">Belum ada skill unggulan. Tandai skillmu sebagai unggulan agar tampil di sini.</p>
+                @else
+                    <ul class="mt-2.5 flex flex-wrap gap-1.5" role="list">
+                        @foreach($user->userSkills as $us)
+                            <li class="h-7 px-3 rounded-full bg-tint text-[#346284] text-[13px] leading-7 max-w-full truncate">{{ $us->skill->name }} · {{ $us->level_label }}</li>
+                        @endforeach
+                    </ul>
+                @endif
+            </div>
             <div class="w-full h-px bg-border my-2.5"></div>
             <div class="w-full flex justify-between items-center text-left">
                 <div>

@@ -8,7 +8,8 @@
 --}}
 
 @php
-    $firstName = \Illuminate\Support\Str::of($user->name)->before(' ');
+    // Beranda = halaman awal untuk semua pengunjung; $user null untuk tamu.
+    $firstName = $user ? \Illuminate\Support\Str::of($user->name)->before(' ') : null;
     $status = [
         'Dikerjakan'   => ['#E0ECF6', '#346284', '#3F749C'],
         'Revisi Klien' => ['#FEF3C7', '#B45309', '#F59E0B'],
@@ -32,9 +33,9 @@
             <input id="dashSearch" type="search" name="q" placeholder="Cari jasa…" class="flex-1 min-w-0 border-0 outline-none bg-transparent text-[15px] text-on-surface placeholder:text-on-surface-muted">
         </form>
         <div class="xl:ml-auto hidden xl:flex gap-2 max-w-full overflow-x-auto">
-            @foreach($categories as $c)
-                <a href="{{ $c === 'Semua' ? route('home') : route('home', ['kategori' => $c]) }}"
-                   class="h-11 px-5 rounded-full text-[14px] font-semibold border flex items-center whitespace-nowrap {{ $c === 'Semua' ? 'bg-primary border-primary text-white' : 'bg-white border-border text-on-surface-muted hover:text-on-surface' }}">{{ $c }}</a>
+            @foreach($categories as $slug => $c)
+                <a href="{{ $slug === '' ? route('home') : route('home', ['kategori' => $slug]) }}"
+                   class="h-11 px-5 rounded-full text-[14px] font-semibold border flex items-center whitespace-nowrap {{ $slug === '' ? 'bg-primary border-primary text-white' : 'bg-white border-border text-on-surface-muted hover:text-on-surface' }}">{{ $c }}</a>
             @endforeach
         </div>
     </div>
@@ -54,11 +55,21 @@
             <div class="flex items-center gap-3.5 text-[12px] leading-none font-bold tracking-[0.14em]">
                 <span class="w-10 h-px bg-white/70"></span>SELAMAT DATANG DI SKENA<span class="w-10 h-px bg-white/70"></span>
             </div>
-            <h1 class="mt-[22px] text-[38px] sm:text-[54px] leading-[1.04] tracking-[-0.035em] font-bold">Halo, {{ $firstName }}!<br>Cari &amp; Tawarkan Jasa</h1>
-            <p class="mt-[18px] max-w-[470px] text-[16px] leading-normal font-semibold">Mau cari atau tawarkan jasa hari ini? Kolaborasi antar mahasiswa, cepat dan ramah kantong kuliah.</p>
+            <h1 class="mt-[22px] text-[38px] sm:text-[54px] leading-[1.04] tracking-[-0.035em] font-bold">Halo, {{ $firstName ?? 'Mahasiswa' }}!<br>Cari &amp; Tawarkan Jasa</h1>
+            <p class="mt-[18px] max-w-[470px] text-[16px] leading-normal font-semibold">
+                @auth
+                    Mau cari atau tawarkan jasa hari ini? Kolaborasi antar mahasiswa, cepat dan ramah kantong kuliah.
+                @else
+                    Jasa dari mahasiswa terverifikasi untuk mahasiswa. Cepat, aman, dan ramah kantong kuliah.
+                @endauth
+            </p>
             <div class="flex flex-col sm:flex-row gap-3 mt-7 w-full sm:w-auto">
                 <a href="{{ route('home') }}" class="h-14 pl-7 pr-2 rounded-full bg-white text-on-surface flex items-center justify-between gap-3.5 text-[15px] font-bold">Cari Jasa<span class="w-10 h-10 rounded-full bg-primary text-white grid place-items-center"><span class="msr">arrow_forward</span></span></a>
-                <a href="{{ route('services.create') }}" class="h-14 px-7 rounded-full border-[1.5px] border-white text-white flex items-center justify-center text-[15px] font-bold hover:bg-white/10">Tawarkan Jasa</a>
+                @auth
+                    <a href="{{ route('services.create') }}" class="h-14 px-7 rounded-full border-[1.5px] border-white text-white flex items-center justify-center text-[15px] font-bold hover:bg-white/10">Tawarkan Jasa</a>
+                @else
+                    <a href="{{ route('register') }}" class="h-14 px-7 rounded-full border-[1.5px] border-white text-white flex items-center justify-center text-[15px] font-bold hover:bg-white/10">Daftar Gratis</a>
+                @endauth
             </div>
         </div>
 
@@ -80,7 +91,8 @@
         </div>
     </section>
 
-    {{-- Ringkasan --}}
+    @auth
+    {{-- Ringkasan (hanya untuk pengguna yang sudah masuk) --}}
     <div id="ringkasan" class="mt-14 flex flex-col sm:flex-row sm:justify-between sm:items-end gap-4">
         <div><div class="{{ $kicker }}">RINGKASAN</div><h2 class="{{ $h2 }}">Aktivitas Kamu</h2></div>
         <div class="flex p-1 rounded-full bg-white border border-border self-start sm:self-auto" role="group" aria-label="Mode peran">
@@ -105,15 +117,16 @@
             @endforeach
         </div>
     @endforeach
+    @endauth
 
     {{-- Rekomendasi --}}
     <div class="mt-14 flex justify-between items-end gap-4">
-        <div><div class="{{ $kicker }}">REKOMENDASI KAMPUS</div><h2 class="{{ $h2 }}">Jasa Pilihan untuk Kamu</h2></div>
+        <div><div class="{{ $kicker }}">REKOMENDASI KAMPUS</div><h2 class="{{ $h2 }}">{{ $user ? 'Jasa Pilihan untuk Kamu' : 'Jasa Populer di Kampus' }}</h2></div>
         <a href="{{ route('home') }}" class="text-[14px] font-semibold text-primary hover:text-primary-hover whitespace-nowrap">Lihat Semua Jasa</a>
     </div>
     {{-- Grid ke bawah: 4 kolom x 3 baris di desktop (12 jasa), menyusut ke 3/2/1 kolom --}}
     <div class="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-card-gap">
-        @foreach($services as $i => [$badge, $cat, $rating, $title, $by, $price, $img])
+        @forelse($services as $i => [$badge, $cat, $rating, $title, $by, $price, $img, $orderUrl])
             <article class="bg-white border border-border rounded-3xl p-3 shadow-card transition-[transform,box-shadow] duration-200 ease-out hover:-translate-y-[3px] hover:shadow-card-hover">
                 <div class="relative h-[190px] rounded-[18px] overflow-hidden bg-tint">
                     <img src="{{ asset('images/dashboard/' . $img) }}" alt="" loading="lazy" class="w-full h-full object-cover">
@@ -125,20 +138,30 @@
                 <div class="px-1.5 pt-3.5 pb-1">
                     <div class="flex justify-between items-center">
                         <span class="h-6 px-2.5 rounded-full bg-tint text-[#346284] text-[13px] leading-6">{{ $cat }}</span>
-                        <span class="flex items-center gap-[3px] text-[13px] font-semibold"><span class="msr text-warning" style="font-size:16px">star</span>{{ $rating }}</span>
+                        @if($rating)
+                            <span class="flex items-center gap-[3px] text-[13px] font-semibold"><span class="msr text-warning" style="font-size:16px">star</span>{{ $rating }}</span>
+                        @else
+                            <span class="text-[13px] text-on-surface-muted">Belum ada ulasan</span>
+                        @endif
                     </div>
                     <h3 class="mt-3 h-11 overflow-hidden text-[17px] leading-[1.3] font-semibold">{{ $title }}</h3>
                     <div class="mt-1.5 text-[13px] leading-[1.4] text-on-surface-muted">{{ $by }}</div>
                     <div class="mt-4 flex justify-between items-center">
                         <span class="text-[18px] leading-none font-bold">{{ $price }}</span>
-                        <a href="{{ route('requests.create') }}" class="h-10 px-[18px] rounded-full bg-tint text-primary text-[14px] leading-10 font-semibold hover:bg-primary hover:text-white transition-colors">Pesan</a>
+                        <a href="{{ $orderUrl }}" aria-label="Pesan {{ $title }}" class="h-10 px-[18px] rounded-full bg-tint text-primary text-[14px] leading-10 font-semibold hover:bg-primary hover:text-white transition-colors">Pesan</a>
                     </div>
                 </div>
             </article>
-        @endforeach
+        @empty
+            <div class="col-span-full bg-white border border-border rounded-3xl p-8 text-center">
+                <div class="text-[16px] font-semibold">Belum ada jasa yang tersedia</div>
+                <p class="mt-1 text-[14px] text-on-surface-muted">Jasa dari mahasiswa lain akan tampil di sini. Kamu juga bisa menawarkan jasamu sendiri.</p>
+            </div>
+        @endforelse
     </div>
 
-    {{-- Status terkini --}}
+    @auth
+    {{-- Status terkini (hanya untuk pengguna yang sudah masuk) --}}
     <div class="mt-14 flex justify-between items-end gap-4">
         <div><div class="{{ $kicker }}">STATUS TERKINI</div><h2 class="{{ $h2 }}">Aktivitas Pesanan Kamu</h2></div>
         <a href="{{ route('orders.index') }}" class="text-[14px] font-semibold text-primary hover:text-primary-hover whitespace-nowrap">Lihat Semua Pesanan</a>
@@ -157,5 +180,6 @@
             </div>
         @endforeach
     </div>
+    @endauth
 </div>
 @endsection

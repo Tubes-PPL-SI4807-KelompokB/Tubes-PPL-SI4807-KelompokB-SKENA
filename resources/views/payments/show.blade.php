@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Konfirmasi Pembayaran | SKENA')
+@section('title', 'Detail Pembayaran | SKENA')
 
 @section('content')
 @php
@@ -15,17 +15,15 @@
     $orderCode    = $payment->order->code ?? '#SKN-' . str_pad($payment->order_id, 4, '0', STR_PAD_LEFT);
     $payerName    = $payment->payer->name ?? 'Pencari Jasa';
     $payeeName    = $payment->payee->name ?? 'Penyedia Jasa';
-    $serviceTitle = $payment->order?->service?->title ?? 'Desain PPT Presentasi Sidang';
+    $serviceTitle = $payment->order?->service?->judul ?? 'Jasa SKENA';
 @endphp
 
 <div class="pt-2 pb-8">
     <div class="text-label-sm text-primary tracking-widest uppercase">
-        KONFIRMASI PEMBAYARAN · {{ $orderCode }}
+        {{ $canConfirm ? 'KONFIRMASI PEMBAYARAN' : 'STATUS PEMBAYARAN' }} · {{ $orderCode }}
     </div>
     <div class="flex items-center gap-[14px] mt-[10px]">
-        <span class="inline-flex h-[30px] items-center px-[14px] rounded-full bg-primary text-white font-bold text-[13px]">PBI-13</span>
-        <h1 class="m-0 text-headline-lg">Manajemen Pembayaran</h1>
-        <span class="text-[14px] font-semibold text-on-surface-muted">Sprint 1</span>
+        <h1 class="m-0 text-headline-lg">Pembayaran</h1>
     </div>
     <p class="mt-[10px] text-body-md text-on-surface-muted">
         @if($canConfirm)
@@ -182,7 +180,11 @@
                 </span>
                 <h2 class="mt-2 text-headline-md m-0">Menunggu Konfirmasi</h2>
                 <p class="m-0 max-w-[340px] text-body-md text-on-surface-muted">
-                    Bukti transfer sudah diterima. Penyedia jasa akan mengonfirmasi setelah mengecek mutasi rekening.
+                    @if($canConfirm)
+                        Bukti transfer sudah diterima. Cek mutasi rekeningmu, lalu konfirmasi bila dana sudah masuk.
+                    @else
+                        Bukti transfer sudah diterima. Penyedia jasa akan mengonfirmasi setelah mengecek mutasi rekening.
+                    @endif
                 </p>
                 <span class="inline-flex items-center gap-2 h-8 px-[14px] rounded-full font-semibold text-[13px] bg-warning-container text-on-warning-container mt-[6px]">
                     <span class="w-[7px] h-[7px] rounded-full bg-warning"></span>
