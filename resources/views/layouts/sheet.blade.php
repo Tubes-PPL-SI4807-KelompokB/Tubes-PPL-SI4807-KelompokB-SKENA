@@ -83,8 +83,7 @@
                 {!! $navItem('Jasa Saya', 'storefront', route('services.index'), request()->routeIs('services.index', 'services.create', 'services.edit')) !!}
                 {!! $navItem('Skill', 'workspace_premium', route('skills.index'), request()->routeIs('skills.*')) !!}
                 {!! $navItem('Portofolio', 'folder_open', route('portfolios.index'), request()->routeIs('portfolios.*')) !!}
-                {{-- FR-04 belum punya halaman sendiri: sementara ke ringkasan pendapatan di beranda --}}
-                {!! $navItem('Penghasilan', 'trending_up', route('dashboard') . '#ringkasan') !!}
+                {!! $navItem('Penghasilan', 'trending_up', route('transactions.index'), request()->routeIs('transactions.*')) !!}
 
                 <hr class="sep">
                 {!! $navItem('Profil', 'person', route('profile.index'), request()->routeIs('profile.*')) !!}

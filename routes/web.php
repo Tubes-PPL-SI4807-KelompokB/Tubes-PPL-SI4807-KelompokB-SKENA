@@ -15,6 +15,7 @@ use App\Http\Controllers\SavedSearchController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\ServiceDetailController;
 use App\Http\Controllers\ServiceRequestController;
+use App\Http\Controllers\TransactionDashboardController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\NegotiationController;
 use App\Http\Controllers\PaymentController;
@@ -60,6 +61,8 @@ Route::middleware('auth')->group(function () {
     Route::post('/verifikasi', [VerificationController::class, 'verify'])->name('verification.verify');
     Route::post('/verifikasi/kirim-ulang', [VerificationController::class, 'resend'])->middleware('throttle:6,1')->name('verification.resend');
     Route::get('/verifikasi/berhasil', [VerificationController::class, 'done'])->name('verification.done');      // TIM-A ta-3
+    Route::get('/transaksi', [TransactionDashboardController::class, 'index'])->name('transactions.index');          // FR-04
+    Route::get('/transaksi/unduh', [TransactionDashboardController::class, 'export'])->name('transactions.export');   // FR-04
     Route::resource('profile', ProfileController::class)->only(['index', 'edit', 'update']);        // PBI-01
     Route::resource('experiences', ExperienceController::class);                                    // PBI-01
     Route::patch('skills/{skill}/featured', [SkillController::class, 'toggleFeatured'])->name('skills.featured'); // PBI-02
