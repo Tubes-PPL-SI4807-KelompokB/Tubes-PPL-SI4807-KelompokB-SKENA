@@ -2,156 +2,123 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Review;
+use App\Http\Requests\ReviewRequest;
 use App\Models\Order;
+use App\Models\Review;
+use App\Services\NotificationService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
 
 /**
- * ReviewController – PBI-16
+ * ReviewController – PBI-16 Manajemen Review dan Rating (FR-22)
  * PIC: Aprilia
+ *
+ * Sesuai Claude Design "PBI-16 Ulasan":
+ * p16-1 Ulasan Saya (pesanan menunggu ulasan + ulasan yang ditulis),
+ * p16-2 modal beri/ubah ulasan, p16-3 Ulasan Diterima (rata-rata, sebaran bintang)
+ * dan modal konfirmasi hapus. Rating 1–5 hanya untuk pesanan berstatus Selesai.
  */
 class ReviewController extends Controller
 {
-    /** PBI-16 – daftar */
-    public function index()
+    public const TABS = ['saya' => 'Ulasan Saya', 'diterima' => 'Ulasan Diterima'];
+
+    public function __construct(private NotificationService $notifier) {}
+
+    public function index(Request $request)
     {
-        $myReviews = Review::with(['order.service', 'reviewedUser'])
-            ->where('reviewer_id', Auth::id())
-            ->latest()
-            ->get();
+        $userId = $request->user()->id;
+        $tab    = array_key_exists($request->query('tab'), self::TABS) ? $request->query('tab') : 'saya';
+        $stars  = in_array((int) $request->query('bintang'), range(1, 5), true) ? (int) $request->query('bintang') : null;
 
-        $receivedReviews = Review::with(['reviewer', 'order.service'])
-            ->where('reviewed_user_id', Auth::id())
-            ->where('status', 'published')
-            ->latest()
-            ->get();
+        $data = ['tab' => $tab, 'stars' => $stars];
 
-        $averageRating = $receivedReviews->avg('rating') ?? 0;
+        if ($tab === 'saya') {
+            $data['pendingOrders'] = Order::with(['service:id,judul,provider_id', 'service.provider:id,name'])
+                ->where('seeker_id', $userId)
+                ->where('status', Order::SELESAI)
+                ->doesntHave('review')
+                ->latest('updated_at')
+                ->get();
 
-        $ratingCounts = [];
+            $data['reviews'] = Review::with(['order:id,service_id', 'order.service:id,judul', 'reviewedUser:id,name'])
+                ->where('reviewer_id', $userId)
+                ->when($stars, fn ($q) => $q->where('rating', $stars))
+                ->latest()
+                ->paginate(9)
+                ->withQueryString();
+        } else {
+            $received = Review::visible()->where('reviewed_user_id', $userId);
 
-        for ($i = 5; $i >= 1; $i--) {
-            $ratingCounts[$i] = $receivedReviews
-                ->where('rating', $i)
+            $counts = (clone $received)->selectRaw('rating, count(*) as total')->groupBy('rating')->pluck('total', 'rating');
+            $data['ratingCounts']  = collect(range(5, 1))->mapWithKeys(fn ($r) => [$r => (int) ($counts[$r] ?? 0)]);
+            $data['receivedTotal'] = $data['ratingCounts']->sum();
+            $data['average']       = $data['receivedTotal']
+                ? round($data['ratingCounts']->map(fn ($n, $r) => $n * $r)->sum() / $data['receivedTotal'], 1)
+                : 0.0;
+            $data['completedOrders'] = Order::where('status', Order::SELESAI)
+                ->whereHas('service', fn ($q) => $q->where('provider_id', $userId))
                 ->count();
+
+            $data['reviews'] = (clone $received)
+                ->with(['reviewer:id,name', 'order:id,service_id', 'order.service:id,judul'])
+                ->when($stars, fn ($q) => $q->where('rating', $stars))
+                ->latest()
+                ->paginate(9)
+                ->withQueryString();
         }
 
-        $completedOrders = Order::with('service')
-            ->where('seeker_id', Auth::id())
-            ->where('status', Order::SELESAI)
-            ->doesntHave('review')
-            ->get();
-
-        return view('reviews.index', compact(
-            'myReviews',
-            'receivedReviews',
-            'averageRating',
-            'ratingCounts',
-            'completedOrders'
-        ));
+        return view('reviews.index', $data);
     }
 
-    /** PBI-16 – form tambah */
-    public function create()
+    public function store(ReviewRequest $request)
     {
-        $completedOrders = Order::with('service')
-            ->where('seeker_id', Auth::id())
-            ->where('status', Order::SELESAI)
-            ->doesntHave('review')
-            ->get();
-
-        return view('reviews.create', compact('completedOrders'));
-    }
-
-    /** PBI-16 – simpan */
-    public function store(Request $request)
-    {
-        $validated = $request->validate([
-            'order_id' => 'required|exists:orders,id',
-            'rating' => 'required|integer|min:1|max:5',
-            'comment' => 'nullable|string',
-        ]);
-
-        $order = Order::with('service')
-            ->where('id', $validated['order_id'])
-            ->where('seeker_id', Auth::id())
+        $order = Order::with('service:id,judul,provider_id')
+            ->whereKey($request->validated('order_id'))
+            ->where('seeker_id', $request->user()->id)
             ->where('status', Order::SELESAI)
             ->firstOrFail();
 
         if ($order->review()->exists()) {
-            return back()->with('error', 'Pesanan sudah memiliki ulasan.');
+            return back()->with('error', 'Pesanan ini sudah kamu ulas. Ubah ulasan yang ada bila ingin memperbaruinya.');
         }
 
-        // Pemilik jasa pada tabel services disimpan di kolom provider_id (PBI-04).
-        $reviewedUserId = $order->service->provider_id;
-
-        Review::create([
-            'order_id' => $order->id,
-            'reviewer_id' => Auth::id(),
-            'reviewed_user_id' => $reviewedUserId,
-            'rating' => $validated['rating'],
-            'comment' => $validated['comment'] ?? null,
-            'status' => 'published',
+        $review = Review::create([
+            'order_id'         => $order->id,
+            'reviewer_id'      => $request->user()->id,
+            'reviewed_user_id' => $order->service->provider_id,
+            'rating'           => $request->validated('rating'),
+            'comment'          => $request->validated('comment'),
+            'status'           => Review::TAMPIL,
         ]);
 
-        return redirect()->route('reviews.index')
-            ->with('success', 'Ulasan berhasil ditambahkan.');
-    }
-
-    /** PBI-16 – detail */
-    public function show($id)
-    {
-        $review = Review::with([
-            'order.service',
-            'reviewer',
-            'reviewedUser'
-        ])->findOrFail($id);
-
-        abort_unless(
-            $review->reviewer_id == Auth::id() ||
-            $review->reviewed_user_id == Auth::id(),
-            403
+        // PBI-17: beri tahu penyedia jasa bahwa ada ulasan baru.
+        $this->notifier->send(
+            $review->reviewed_user_id,
+            'review',
+            'Ulasan baru untuk jasamu',
+            "{$request->user()->name} memberi {$review->rating} bintang untuk \"{$order->service->judul}\".",
+            ['review_id' => $review->id],
         );
 
-        return view('reviews.show', compact('review'));
+        return redirect()->route('reviews.index')->with('success', 'Ulasan berhasil dikirim');
     }
 
-    /** PBI-16 – form edit */
-    public function edit($id)
+    public function update(ReviewRequest $request, Review $review)
     {
-        $review = Review::where('reviewer_id', Auth::id())
-            ->findOrFail($id);
+        Gate::authorize('update', $review);
 
-        return view('reviews.edit', compact('review'));
+        $review->update($request->safe()->only(['rating', 'comment']));
+
+        return redirect()->route('reviews.index', array_filter(['bintang' => $request->query('bintang')]))
+            ->with('success', 'Ulasan berhasil diperbarui');
     }
 
-    /** PBI-16 – update */
-    public function update(Request $request, $id)
+    public function destroy(Review $review)
     {
-        $review = Review::where('reviewer_id', Auth::id())
-            ->findOrFail($id);
-
-        $validated = $request->validate([
-            'rating' => 'required|integer|min:1|max:5',
-            'comment' => 'nullable|string',
-        ]);
-
-        $review->update($validated);
-
-        return redirect()->route('reviews.index')
-            ->with('success', 'Ulasan berhasil diperbarui.');
-    }
-
-    /** PBI-16 – hapus */
-    public function destroy($id)
-    {
-        $review = Review::where('reviewer_id', Auth::id())
-            ->findOrFail($id);
+        Gate::authorize('delete', $review);
 
         $review->delete();
 
-        return redirect()->route('reviews.index')
-            ->with('success', 'Ulasan berhasil dihapus.');
+        return redirect()->route('reviews.index')->with('success', 'Ulasan berhasil dihapus');
     }
 }
