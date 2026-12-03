@@ -101,6 +101,12 @@ class Order extends Model
         return $this->hasMany(Negotiation::class, 'order_id');
     }
 
+    /** PBI-16: ulasan pencari jasa untuk pesanan ini. */
+    public function review(): HasOne
+    {
+        return $this->hasOne(Review::class, 'order_id');
+    }
+
     // ── Scope ────────────────────────────────────────────────
 
     /** Pesanan yang dibuat pengguna sebagai pencari jasa. */

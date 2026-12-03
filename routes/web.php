@@ -88,7 +88,7 @@ Route::middleware('auth')->group(function () {
         ->middlewareFor(['create', 'store', 'update'], 'verified.student'); // PBI-13
     Route::resource('work-progress', WorkProgressController::class)->only(['index', 'show', 'update']); // PBI-14
     Route::resource('messages', MessageController::class)->only(['index', 'store']);               // PBI-15
-    Route::resource('reviews', ReviewController::class)->only(['index', 'store']);                 // PBI-16
+    Route::resource('reviews', ReviewController::class)->only(['index', 'store', 'update', 'destroy']); // PBI-16
     Route::resource('notifications', NotificationController::class)->only(['index', 'update']);    // PBI-17
     Route::resource('reports', ReportController::class)->only(['index', 'create', 'store']);       // PBI-18
 });
