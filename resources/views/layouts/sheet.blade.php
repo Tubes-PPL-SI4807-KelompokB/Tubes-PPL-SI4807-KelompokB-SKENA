@@ -35,7 +35,15 @@
     </div>
 @endif
 
+<<<<<<< Updated upstream
 {{-- DRAWER NAVIGASI --}}
+=======
+{{-- DRAWER NAVIGASI (Claude Design: Header.dc.html) --}}
+@php
+    $navItem = fn ($label, $icon, $href, $on = false) =>
+        '<a class="'.($on ? 'on' : '').'" href="'.e($href).'"'.($on ? ' aria-current="page"' : '').'><span class="msr">'.$icon.'</span>'.e($label).'</a>';
+@endphp
+>>>>>>> Stashed changes
 <div class="scrim" id="scrim"></div>
 <aside class="drawer" id="drawer" aria-label="Menu utama" aria-hidden="true">
     <div>
@@ -65,12 +73,44 @@
             @show
         </nav>
     </div>
+<<<<<<< Updated upstream
     @auth
         <form method="POST" action="{{ route('logout') }}">
             @csrf
             <button type="submit" class="out"><svg class="ic"><use href="#i-out"/></svg>Keluar</button>
         </form>
     @endauth
+=======
+    <nav>
+        @section('drawer-nav')
+            @auth
+                {!! $navItem('Beranda', 'home', route('dashboard'), request()->routeIs('dashboard')) !!}
+                {!! $navItem('Pesanan', 'receipt_long', route('orders.index'), request()->routeIs('orders.*')) !!}
+                {!! $navItem('Request Saya', 'assignment', route('requests.index'), request()->routeIs('requests.*')) !!}
+                {!! $navItem('Pembayaran', 'payments', route('payments.index'), request()->routeIs('payments.*')) !!}
+                {!! $navItem('Chat', 'chat_bubble', route('messages.index'), request()->routeIs('messages.*')) !!}
+                {!! $navItem('Wishlist', 'favorite', route('favorites.index'), request()->routeIs('favorites.*')) !!}
+                {!! $navItem('Pencarian Tersimpan', 'saved_search', route('saved-searches.index'), request()->routeIs('saved-searches.*')) !!}
+                {!! $navItem('Ulasan', 'reviews', route('reviews.index'), request()->routeIs('reviews.*')) !!}
+                {!! $navItem('Jasa Saya', 'storefront', route('services.index'), request()->routeIs('services.*')) !!}
+                {!! $navItem('Skill', 'workspace_premium', route('skills.index'), request()->routeIs('skills.*')) !!}
+                {!! $navItem('Portofolio', 'folder_open', route('portfolios.index'), request()->routeIs('portfolios.*')) !!}
+                {!! $navItem('Profil', 'person', route('profile.index'), request()->routeIs('profile.*')) !!}
+            @else
+                {!! $navItem('Beranda', 'home', route('dashboard'), request()->routeIs('dashboard')) !!}
+                {!! $navItem('Jelajahi Jasa', 'search', route('home'), request()->routeIs('home')) !!}
+                {!! $navItem('Masuk', 'login', route('login'), request()->routeIs('login')) !!}
+                {!! $navItem('Daftar Akun', 'person_add', route('register'), request()->routeIs('register')) !!}
+            @endauth
+        @show
+        @auth
+            <form method="POST" action="{{ route('logout') }}" data-confirm-logout>
+                @csrf
+                <button type="submit"><span class="msr">logout</span>Keluar</button>
+            </form>
+        @endauth
+    </nav>
+>>>>>>> Stashed changes
 </aside>
 
 <div class="sheet">

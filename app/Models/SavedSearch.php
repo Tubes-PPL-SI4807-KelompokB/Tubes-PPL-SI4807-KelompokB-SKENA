@@ -12,8 +12,19 @@ class SavedSearch extends Model
     protected $table = 'saved_searches';
 
     protected $fillable = [
-        // TODO: definisikan kolom yang dapat diisi
+        'user_id',
+        'name',
+        'keyword',
+        'filters',
     ];
 
-    // TODO: tambahkan relasi Eloquent sesuai ERD
+    protected function casts(): array
+    {
+        return ['filters' => 'array'];
+    }
+
+    public function user()
+    {
+        return $this->belongsTo(User::class);
+    }
 }

@@ -2,8 +2,11 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Controllers\Controller;
+use App\Http\Requests\SavedSearchRequest;
+use App\Models\SavedSearch;
+use App\Models\ServiceCategory;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 
 /**
  * SavedSearchController – PBI-08
@@ -11,24 +14,55 @@ use Illuminate\Http\Request;
  */
 class SavedSearchController extends Controller
 {
-    /** PBI-08 – daftar */
-    public function index() {}
+    public function index(Request $request)
+    {
+        $savedSearches = SavedSearch::where('user_id', $request->user()->id)
+            ->latest()
+            ->paginate(12)
+            ->withQueryString();
 
-    /** PBI-08 – form tambah */
-    public function create() {}
+        $categories = ServiceCategory::orderBy('nama_kategori')->get(['id', 'nama_kategori']);
 
-    /** PBI-08 – simpan */
-    public function store(Request $request) {}
+        return view('saved-searches.index', compact('savedSearches', 'categories'));
+    }
 
-    /** PBI-08 – detail */
-    public function show($id) {}
+    public function store(SavedSearchRequest $request)
+    {
+        SavedSearch::create([
+            'user_id' => $request->user()->id,
+            'name' => $request->validated('name'),
+            'keyword' => $request->validated('keyword'),
+            'filters' => $this->cleanFilters($request),
+        ]);
 
-    /** PBI-08 – form edit */
-    public function edit($id) {}
+        return redirect()->route('saved-searches.index')->with('success', 'Pencarian berhasil disimpan.');
+    }
 
-    /** PBI-08 – update */
-    public function update(Request $request, $id) {}
+    public function update(SavedSearchRequest $request, SavedSearch $savedSearch)
+    {
+        Gate::authorize('update', $savedSearch);
+        $savedSearch->update([
+            'name' => $request->validated('name'),
+            'keyword' => $request->validated('keyword'),
+            'filters' => $this->cleanFilters($request),
+        ]);
 
-    /** PBI-08 – hapus */
-    public function destroy($id) {}
+        return redirect()->route('saved-searches.index')->with('success', 'Pencarian tersimpan berhasil diperbarui.');
+    }
+
+    public function destroy(SavedSearch $savedSearch)
+    {
+        Gate::authorize('delete', $savedSearch);
+        $savedSearch->delete();
+
+        return redirect()->route('saved-searches.index')->with('success', 'Pencarian tersimpan berhasil dihapus.');
+    }
+
+    private function cleanFilters(SavedSearchRequest $request): array
+    {
+        return array_filter(
+            $request->input('filters', []),
+            fn ($value) => $value !== null && $value !== ''
+        );
+    }
 }

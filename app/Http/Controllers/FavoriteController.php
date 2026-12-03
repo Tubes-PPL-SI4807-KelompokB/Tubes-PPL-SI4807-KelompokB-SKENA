@@ -2,8 +2,11 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Controllers\Controller;
+use App\Http\Requests\FavoriteRequest;
+use App\Models\Favorite;
+use App\Models\ServiceCategory;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 
 /**
  * FavoriteController – PBI-07
@@ -11,24 +14,59 @@ use Illuminate\Http\Request;
  */
 class FavoriteController extends Controller
 {
-    /** PBI-07 – daftar */
-    public function index() {}
+    public function index(Request $request)
+    {
+        $favorites = Favorite::with([
+                'service:id,provider_id,category_id,judul,deskripsi,harga,durasi,status',
+                'service.category:id,nama_kategori',
+                'service.provider:id,name',
+            ])
+            ->where('user_id', $request->user()->id)
+            ->when($request->filled('q'), function ($query) use ($request) {
+                $keyword = $request->string('q')->toString();
+                $query->whereHas('service', fn ($service) =>
+                    $service->where('judul', 'like', "%{$keyword}%")
+                        ->orWhere('deskripsi', 'like', "%{$keyword}%")
+                );
+            })
+            ->when($request->filled('category'), function ($query) use ($request) {
+                $query->whereHas('service', fn ($service) =>
+                    $service->where('category_id', $request->integer('category'))
+                );
+            })
+            ->latest()
+            ->paginate(12)
+            ->withQueryString();
 
-    /** PBI-07 – form tambah */
-    public function create() {}
+        $categories = ServiceCategory::orderBy('nama_kategori')->get(['id', 'nama_kategori']);
 
-    /** PBI-07 – simpan */
-    public function store(Request $request) {}
+        return view('favorites.index', compact('favorites', 'categories'));
+    }
 
-    /** PBI-07 – detail */
-    public function show($id) {}
+    public function store(FavoriteRequest $request)
+    {
+        Favorite::create([
+            'user_id' => $request->user()->id,
+            'service_id' => $request->validated('service_id'),
+            'note' => $request->validated('note'),
+        ]);
 
-    /** PBI-07 – form edit */
-    public function edit($id) {}
+        return redirect()->route('favorites.index')->with('success', 'Jasa berhasil ditambahkan ke wishlist.');
+    }
 
-    /** PBI-07 – update */
-    public function update(Request $request, $id) {}
+    public function update(FavoriteRequest $request, Favorite $favorite)
+    {
+        Gate::authorize('update', $favorite);
+        $favorite->update(['note' => $request->validated('note')]);
 
-    /** PBI-07 – hapus */
-    public function destroy($id) {}
+        return redirect()->route('favorites.index')->with('success', 'Catatan favorit berhasil diperbarui.');
+    }
+
+    public function destroy(Favorite $favorite)
+    {
+        Gate::authorize('delete', $favorite);
+        $favorite->delete();
+
+        return redirect()->route('favorites.index')->with('success', 'Jasa berhasil dihapus dari wishlist.');
+    }
 }
