@@ -24,7 +24,7 @@
         <div class="card p-3 mb-3">
 
             <h5>
-                {{ $order->service->name ?? 'Nama Jasa' }}
+                {{ $order->service->judul ?? 'Nama Jasa' }}
             </h5>
 
             <form action="{{ route('reviews.store') }}" method="POST">
@@ -67,7 +67,7 @@
     @forelse($myReviews as $review)
         <div class="card p-3 mb-3">
 
-            <h5>{{ $review->order->service->name ?? 'Nama Jasa' }}</h5>
+            <h5>{{ $review->order->service->judul ?? 'Nama Jasa' }}</h5>
 
             <p>Rating: {{ $review->rating }}/5</p>
 

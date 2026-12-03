@@ -39,7 +39,7 @@ class ReviewController extends Controller
 
         $completedOrders = Order::with('service')
             ->where('seeker_id', Auth::id())
-            ->whereIn('status', ['completed', 'selesai', 'Selesai'])
+            ->where('status', Order::SELESAI)
             ->doesntHave('review')
             ->get();
 
@@ -57,7 +57,7 @@ class ReviewController extends Controller
     {
         $completedOrders = Order::with('service')
             ->where('seeker_id', Auth::id())
-            ->whereIn('status', ['completed', 'selesai', 'Selesai'])
+            ->where('status', Order::SELESAI)
             ->doesntHave('review')
             ->get();
 
@@ -76,15 +76,15 @@ class ReviewController extends Controller
         $order = Order::with('service')
             ->where('id', $validated['order_id'])
             ->where('seeker_id', Auth::id())
-            ->whereIn('status', ['completed', 'selesai', 'Selesai'])
+            ->where('status', Order::SELESAI)
             ->firstOrFail();
 
         if ($order->review()->exists()) {
             return back()->with('error', 'Pesanan sudah memiliki ulasan.');
         }
 
-        // Asumsi kolom pemilik jasa pada tabel services adalah user_id.
-        $reviewedUserId = $order->service->user_id;
+        // Pemilik jasa pada tabel services disimpan di kolom provider_id (PBI-04).
+        $reviewedUserId = $order->service->provider_id;
 
         Review::create([
             'order_id' => $order->id,
@@ -154,5 +154,4 @@ class ReviewController extends Controller
         return redirect()->route('reviews.index')
             ->with('success', 'Ulasan berhasil dihapus.');
     }
-}
 }
