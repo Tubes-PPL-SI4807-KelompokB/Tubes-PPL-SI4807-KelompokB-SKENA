@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Events\AdminActionPerformed;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\CategoryRequest;
 use App\Models\ServiceCategory;
@@ -13,6 +14,7 @@ use Illuminate\Http\Request;
  *
  * Desain: p05-1 daftar + cari, p05-2 slide-over tambah/ubah,
  * p05-3 hapus (ditolak bila masih dipakai jasa), keadaan kosong, toast.
+ * Setiap tambah/ubah/hapus dicatat ke Log Admin (PBI-03) lewat event AdminActionPerformed.
  */
 class ServiceCategoryController extends Controller
 {
@@ -51,19 +53,29 @@ class ServiceCategoryController extends Controller
     {
         $category = ServiceCategory::create($request->validated());
 
+        AdminActionPerformed::dispatch($request->user(), 'kategori.tambah',
+            "Menambah kategori \"{$category->nama_kategori}\"", $category);
+
         return redirect()->route('admin.categories.index')
             ->with('success', "Kategori \"{$category->nama_kategori}\" berhasil disimpan");
     }
 
     public function update(CategoryRequest $request, ServiceCategory $category)
     {
+        $oldName = $category->nama_kategori;
         $category->update($request->validated());
+
+        AdminActionPerformed::dispatch($request->user(), 'kategori.ubah',
+            $oldName === $category->nama_kategori
+                ? "Mengubah kategori \"{$category->nama_kategori}\""
+                : "Mengubah kategori \"{$oldName}\" menjadi \"{$category->nama_kategori}\"",
+            $category);
 
         return redirect()->route('admin.categories.index', $request->only('q', 'page'))
             ->with('success', "Kategori \"{$category->nama_kategori}\" berhasil disimpan");
     }
 
-    public function destroy(ServiceCategory $category)
+    public function destroy(Request $request, ServiceCategory $category)
     {
         $used = $category->services()->count();
 
@@ -72,6 +84,7 @@ class ServiceCategoryController extends Controller
         }
 
         $name = $category->nama_kategori;
+        AdminActionPerformed::dispatch($request->user(), 'kategori.hapus', "Menghapus kategori \"{$name}\"", $category);
         $category->delete();
 
         return back()->with('success', "Kategori \"{$name}\" berhasil dihapus");
