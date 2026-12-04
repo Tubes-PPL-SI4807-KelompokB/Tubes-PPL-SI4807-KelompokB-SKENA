@@ -273,6 +273,7 @@ footer nav a:hover{color:var(--p)}
   .cta h2{font-size:28px}
   .top-right .btn-line{display:none}
 }
+
 /* ---------- komponen form, overlay, tabel (TIM-A s.d. TIM-F) ----------
    Mengikuti skill forms/surfaces/viewports: label terlihat, error setelah blur,
    target sentuh >= 44px, slide-over penuh di layar sempit, konfirmasi hapus bernama. */

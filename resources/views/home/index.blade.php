@@ -35,6 +35,7 @@
     </div>
 @endif
 
+{{-- JUDUL --}}
 <div class="browse-head">
     <div>
         <div class="kicker">Jelajahi Jasa</div>
@@ -43,6 +44,7 @@
     </div>
 </div>
 
+{{-- BARIS KONTROL (menempel di bawah header) --}}
 <form class="browse-bar subbar" method="GET" action="{{ route('home') }}" role="search">
     @if($cat)<input type="hidden" name="kategori" value="{{ $cat }}">@endif
     @foreach(['kategori_id' => $categoryId, 'harga_min' => $minPrice, 'harga_max' => $maxPrice, 'rating_min' => $minRating, 'durasi' => $duration] as $filterName => $filterValue)
@@ -117,6 +119,7 @@
     </div>
 @endif
 
+{{-- HASIL --}}
 <section class="browse-results" aria-labelledby="resultTitle">
     <div class="result-line">
         <h2 id="resultTitle">
@@ -186,6 +189,7 @@
                         @if($authUser && $authUser->id === $s['providerId'])
                             <span class="btn-tint" aria-disabled="true" title="Ini jasa milikmu">Jasa Kamu</span>
                         @else
+                            {{-- Tamu diarahkan ke login lalu kembali ke form request --}}
                             <a class="btn-tint" href="{{ $s['orderUrl'] }}" aria-label="Pesan {{ $s['title'] }}">Pesan <svg class="ic xs"><use href="#i-right"/></svg></a>
                         @endif
                     </div>

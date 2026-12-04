@@ -15,17 +15,10 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration {
     public function up(): void
     {
-        if (!Schema::hasColumn('orders', 'catatan')) {
-            Schema::table('orders', function (Blueprint $table) {
-                $table->text('catatan')->nullable();
-            });
-        }
-
-        if (!Schema::hasColumn('orders', 'voucher_discount')) {
-            Schema::table('orders', function (Blueprint $table) {
-                $table->unsignedInteger('voucher_discount')->default(0);
-            });
-        }
+        Schema::table('orders', function (Blueprint $table) {
+            $table->text('catatan')->nullable()->after('harga_final');
+            $table->unsignedInteger('voucher_discount')->default(0)->after('voucher_id');
+        });
 
         Schema::table('orders', function (Blueprint $table) {
             $table->string('status', 30)->default('dikerjakan')->change();

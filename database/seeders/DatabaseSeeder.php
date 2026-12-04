@@ -6,6 +6,15 @@ use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
 {
+    /**
+     * Seed bawaan: akun, role, kategori, skill, jasa, dan voucher.
+     * Daftar request jasa, pesanan, dan pembayaran sengaja dibiarkan kosong agar
+     * alur pemesanan bisa dicoba dari awal. Data contoh transaksi tetap tersedia:
+     *   php artisan db:seed --class=ServiceRequestSeeder   (PBI-10)
+     *   php artisan db:seed --class=OrderSeeder            (PBI-11)
+     *   php artisan db:seed --class=PaymentSeeder          (PBI-13)
+     *   php artisan db:seed --class=ReviewSeeder           (PBI-16, butuh pesanan Selesai)
+     */
     public function run(): void
     {
         $this->call([
