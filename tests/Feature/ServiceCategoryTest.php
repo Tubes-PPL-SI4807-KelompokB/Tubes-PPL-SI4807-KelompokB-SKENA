@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\AdminLog;
 use App\Models\Role;
 use App\Models\Service;
 use App\Models\ServiceCategory;
@@ -155,5 +156,56 @@ class ServiceCategoryTest extends TestCase
             ->post(route('admin.categories.store'), ['nama_kategori' => 'Hack'])->assertForbidden();
 
         $this->assertDatabaseCount('service_categories', 0);
+    }
+
+    #[Test]
+    public function nama_kategori_unik_tanpa_membedakan_huruf_dan_spasi(): void
+    {
+        $desain = ServiceCategory::create(['nama_kategori' => 'Desain']);
+        $video = ServiceCategory::create(['nama_kategori' => 'Video']);
+
+        $this->actingAs($this->admin())->post(route('admin.categories.store'), ['nama_kategori' => '  desain  '])
+            ->assertSessionHasErrors('nama_kategori', null, 'category');
+        $this->actingAs($this->admin())->put(route('admin.categories.update', $video), ['nama_kategori' => 'DESAIN'])
+            ->assertSessionHasErrors('nama_kategori', null, 'category');
+        $this->actingAs($this->admin())->put(route('admin.categories.update', $desain), ['nama_kategori' => 'desain'])
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseCount('service_categories', 2);
+        $this->assertSame('desain', $desain->fresh()->nama_kategori);
+    }
+
+    #[Test]
+    public function tambah_ubah_hapus_kategori_tercatat_di_log_admin(): void
+    {
+        $admin = $this->admin();
+
+        $this->actingAs($admin)->post(route('admin.categories.store'), ['nama_kategori' => 'Fotografi']);
+        $cat = ServiceCategory::where('nama_kategori', 'Fotografi')->sole();
+        $this->actingAs($admin)->put(route('admin.categories.update', $cat), ['nama_kategori' => 'Foto & Media']);
+        $this->actingAs($admin)->delete(route('admin.categories.destroy', $cat));
+
+        $logs = AdminLog::orderBy('id')->get();
+        $this->assertSame(['kategori.tambah', 'kategori.ubah', 'kategori.hapus'], $logs->pluck('action')->all());
+        $this->assertSame('Mengubah kategori "Fotografi" menjadi "Foto & Media"', $logs[1]->description);
+        $this->assertTrue($logs->every(fn ($l) => $l->admin_id === $admin->id
+            && $l->target_type === 'ServiceCategory' && $l->target_id === $cat->id));
+    }
+
+    #[Test]
+    public function aksi_yang_gagal_tidak_dicatat(): void
+    {
+        $cat = ServiceCategory::create(['nama_kategori' => 'Desain']);
+        $admin = $this->admin();
+        Service::create([
+            'provider_id' => $admin->id, 'category_id' => $cat->id, 'judul' => 'PPT', 'deskripsi' => '-',
+            'harga' => 20000, 'durasi' => '2 hari', 'status' => 'aktif',
+        ]);
+
+        $this->actingAs($admin)->post(route('admin.categories.store'), ['nama_kategori' => '']);
+        $this->actingAs($admin)->delete(route('admin.categories.destroy', $cat));
+        $this->actingAs($this->userWithRole('freelancer'))->post(route('admin.categories.store'), ['nama_kategori' => 'Hack']);
+
+        $this->assertSame(0, AdminLog::count());
     }
 }
