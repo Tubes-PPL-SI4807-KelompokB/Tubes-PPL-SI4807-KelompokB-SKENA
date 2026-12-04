@@ -72,8 +72,8 @@ Route::middleware('auth')->group(function () {
     Route::resource('services', ServiceController::class)->except(['show'])
         ->middlewareFor(['create', 'store', 'edit', 'update'], 'verified.student');                     // PBI-04
     Route::resource('portfolios', PortfolioController::class);                                      // PBI-06
-    Route::resource('favorites', FavoriteController::class)->only(['index', 'store', 'destroy']);   // PBI-07
-    Route::resource('saved-searches', SavedSearchController::class)->only(['index', 'store', 'destroy']); // PBI-08
+    Route::resource('favorites', FavoriteController::class)->only(['index', 'store', 'update', 'destroy']);   // PBI-07
+    Route::resource('saved-searches', SavedSearchController::class)->only(['index', 'store', 'update', 'destroy']); // PBI-08
     Route::resource('requests', ServiceRequestController::class)
         ->middlewareFor(['create', 'store', 'edit', 'update'], 'verified.student');                                // PBI-10
     Route::get('orders/incoming-requests', [OrderController::class, 'incomingRequests'])

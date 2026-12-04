@@ -497,3 +497,35 @@ html{scroll-padding-top:120px}
 .drawer nav a em{margin-left:auto;background:var(--p);color:#fff;font-weight:700}
 .drawer nav a.on em{background:#fff;color:var(--p)}
 .drawer nav .sep{border:0;border-top:1px solid var(--line);margin:10px 16px}
+
+/* PBI-07 Wishlist dan PBI-08 Pencarian Tersimpan */
+.favorite-note{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+.favorite-note summary{min-height:44px;display:flex;align-items:center;gap:6px;color:var(--p);font-size:14px;font-weight:600;cursor:pointer}
+.favorite-note summary .msr{font-size:18px}
+.favorite-note form{display:flex;flex-direction:column;gap:10px;padding-bottom:12px}
+.favorite-note textarea{width:100%;resize:vertical;border:1px solid var(--line);border-radius:12px;padding:12px;font:inherit;color:var(--ink);background:#fff}
+.favorite-note textarea:focus{outline:none;border-color:var(--p2);box-shadow:0 0 0 3px rgba(115,165,202,.25)}
+.saved-search-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.saved-search-card{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:start;background:#fff;border:1px solid var(--line);border-radius:24px;padding:20px}
+.saved-search-card>.di{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:var(--tint);color:var(--p)}
+.saved-search-card h2{font-size:18px;font-weight:700}
+.saved-search-card p{margin-top:4px;color:var(--muted)}
+.saved-search-card small{display:block;margin-top:6px;color:var(--soft)}
+.saved-search-content{min-width:0}
+.saved-search-actions{grid-column:1/-1;display:flex;justify-content:flex-end;gap:10px;margin-top:4px}
+.saved-search-actions>*{height:44px;justify-content:center}
+.saved-search-edit{grid-column:1/-1;border-top:1px solid var(--line);padding-top:10px}
+.saved-search-edit summary{min-height:44px;display:flex;align-items:center;gap:6px;color:var(--p);font-size:14px;font-weight:600;cursor:pointer}
+.saved-search-edit form{display:grid;gap:12px;padding:8px 0}
+.saved-search-edit label{display:grid;gap:6px;font-size:13px;font-weight:600}
+.saved-search-edit input,.saved-search-edit select{height:44px;width:100%;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:#fff;color:var(--ink);font:inherit}
+.saved-search-edit input:focus,.saved-search-edit select:focus{outline:none;border-color:var(--p2);box-shadow:0 0 0 3px rgba(115,165,202,.25)}
+.saved-search-prices{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.favorite-description{margin:8px 4px 0;color:var(--muted);font-size:14px;line-height:1.5}
+.dialog .input{height:44px;width:100%;border:1px solid var(--line);border-radius:12px;padding:0 14px;font:inherit}
+.dialog .input:focus{outline:none;border-color:var(--p2);box-shadow:0 0 0 3px rgba(115,165,202,.25)}
+@media(max-width:720px){
+  .saved-search-grid{grid-template-columns:1fr}
+  .saved-search-actions{display:grid;grid-template-columns:1fr 1fr}
+  .saved-search-actions>*{width:100%}
+}

@@ -24,6 +24,8 @@ class DatabaseSeeder extends Seeder
             SkillSeeder::class,
             ServiceSeeder::class,
             VoucherSeeder::class,
+            FavoriteSeeder::class,
+            SavedSearchSeeder::class,
         ]);
     }
 }
