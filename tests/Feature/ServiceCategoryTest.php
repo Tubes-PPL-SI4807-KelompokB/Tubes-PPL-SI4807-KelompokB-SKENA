@@ -208,4 +208,59 @@ class ServiceCategoryTest extends TestCase
 
         $this->assertSame(0, AdminLog::count());
     }
+
+    #[Test]
+    public function kategori_dan_log_gagal_bersama_bila_pencatatan_gagal(): void
+    {
+        $admin = $this->admin();
+        $cat = ServiceCategory::create(['nama_kategori' => 'Lainnya']);
+        AdminLog::creating(fn () => throw new \RuntimeException('Log gagal ditulis'));
+        $this->withoutExceptionHandling();
+
+        foreach ([
+            fn () => $this->actingAs($admin)->post(route('admin.categories.store'), ['nama_kategori' => 'Fotografi']),
+            fn () => $this->actingAs($admin)->put(route('admin.categories.update', $cat), ['nama_kategori' => 'Lain-lain']),
+            fn () => $this->actingAs($admin)->delete(route('admin.categories.destroy', $cat)),
+        ] as $send) {
+            try {
+                $send();
+                $this->fail('Aksi seharusnya gagal karena log tidak bisa ditulis.');
+            } catch (\RuntimeException $e) {
+                $this->assertSame('Log gagal ditulis', $e->getMessage());
+            }
+        }
+
+        $this->assertDatabaseMissing('service_categories', ['nama_kategori' => 'Fotografi']);
+        $this->assertSame('Lainnya', $cat->fresh()?->nama_kategori);
+        $this->assertSame(0, AdminLog::count());
+    }
+
+    #[Test]
+    public function simpan_tanpa_perubahan_tidak_dicatat(): void
+    {
+        $cat = ServiceCategory::create(['nama_kategori' => 'Desain', 'deskripsi' => 'Poster']);
+
+        $this->actingAs($this->admin())
+            ->put(route('admin.categories.update', $cat), ['nama_kategori' => 'Desain', 'deskripsi' => 'Poster'])
+            ->assertSessionHas('success');
+        $this->assertSame(0, AdminLog::count());
+
+        $this->actingAs($this->admin())
+            ->put(route('admin.categories.update', $cat), ['nama_kategori' => 'Desain', 'deskripsi' => 'Poster & logo']);
+        $this->assertSame(['Mengubah kategori "Desain"'], AdminLog::pluck('description')->all());
+    }
+
+    #[Test]
+    public function nama_duplikat_yang_lolos_validasi_ditampilkan_sebagai_galat(): void
+    {
+        // Admin lain menyimpan nama yang sama tepat setelah validasi kita lolos.
+        ServiceCategory::creating(fn (ServiceCategory $c) => \Illuminate\Support\Facades\DB::table('service_categories')
+            ->insert(['nama_kategori' => $c->nama_kategori, 'created_at' => now(), 'updated_at' => now()]));
+
+        $this->actingAs($this->admin())->post(route('admin.categories.store'), ['nama_kategori' => 'Fotografi'])
+            ->assertRedirect()
+            ->assertSessionHasErrors(['nama_kategori' => 'Kategori dengan nama ini sudah ada. Pakai nama lain atau ubah kategori yang sudah ada.'], null, 'category');
+
+        $this->assertSame(0, AdminLog::count());
+    }
 }
