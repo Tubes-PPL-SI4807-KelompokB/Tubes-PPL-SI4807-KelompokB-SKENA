@@ -71,6 +71,7 @@
                 {!! $navItem('Beranda', 'home', route('dashboard'), request()->routeIs('dashboard')) !!}
                 {!! $navItem('Jelajahi Jasa', 'explore', route('home'), request()->routeIs('home', 'services.show')) !!}
                 {!! $navItem('Wishlist', 'favorite', route('favorites.index'), request()->routeIs('favorites.*')) !!}
+                {!! $navItem('Pencarian Tersimpan', 'bookmark', route('saved-searches.index'), request()->routeIs('saved-searches.*')) !!}
 
                 <span class="grp">Transaksi</span>
                 {!! $navItem('Request Saya', 'assignment', route('requests.index'), request()->routeIs('requests.*')) !!}
