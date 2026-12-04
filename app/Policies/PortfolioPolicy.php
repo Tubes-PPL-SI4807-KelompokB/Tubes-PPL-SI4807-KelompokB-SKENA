@@ -13,7 +13,9 @@ class PortfolioPolicy
 {
     public function update(User $user, Portfolio $portfolio): bool
     {
-        return $portfolio->service?->provider_id === $user->id;
+        // (int): beberapa driver database mengembalikan id sebagai string.
+        return $portfolio->service !== null
+            && (int) $portfolio->service->provider_id === (int) $user->id;
     }
 
     public function delete(User $user, Portfolio $portfolio): bool

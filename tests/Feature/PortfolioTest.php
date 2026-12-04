@@ -255,6 +255,65 @@ class PortfolioTest extends TestCase
     }
 
     #[Test]
+    public function update_replaces_file_and_deletes_old_one_after_saving(): void
+    {
+        $old = UploadedFile::fake()->create('lama.pdf', 10)->store('portfolios', 'public');
+        $p = $this->makePortfolio(['file_path' => $old, 'external_url' => null]);
+
+        $this->actingAs($this->owner)->put(route('portfolios.update', $p), $this->payload([
+            'kind' => 'berkas', 'external_url' => null, 'file' => UploadedFile::fake()->image('baru.png'),
+        ]))->assertSessionHasNoErrors();
+
+        $new = $p->fresh()->file_path;
+        $this->assertNotSame($old, $new);
+        Storage::disk('public')->assertExists($new);
+        Storage::disk('public')->assertMissing($old);
+    }
+
+    #[Test]
+    public function failed_save_keeps_old_file_and_discards_new_upload(): void
+    {
+        $old = UploadedFile::fake()->create('lama.pdf', 10)->store('portfolios', 'public');
+        $p = $this->makePortfolio(['file_path' => $old, 'external_url' => null]);
+        Portfolio::saving(fn () => throw new \RuntimeException('Database tidak tersedia'));
+
+        $this->withoutExceptionHandling();
+        try {
+            $this->actingAs($this->owner)->put(route('portfolios.update', $p), $this->payload([
+                'kind' => 'berkas', 'external_url' => null, 'file' => UploadedFile::fake()->image('baru.png'),
+            ]));
+            $this->fail('Penyimpanan seharusnya gagal.');
+        } catch (\RuntimeException $e) {
+            $this->assertSame('Database tidak tersedia', $e->getMessage());
+        }
+
+        $this->assertSame($old, $p->fresh()->file_path);
+        Storage::disk('public')->assertExists($old);
+        $this->assertSame([$old], Storage::disk('public')->files('portfolios'));
+    }
+
+    #[Test]
+    public function unverified_student_cannot_delete_portfolio(): void
+    {
+        $pending = $this->makeUser('pending', 'pending');
+        $p = $this->makePortfolio(['service_id' => $this->makeService($pending, 'Jasa Pending')->id]);
+
+        $this->actingAs($pending)->delete(route('portfolios.destroy', $p))->assertRedirect();
+        $this->assertModelExists($p);
+    }
+
+    #[Test]
+    public function policy_accepts_owner_when_provider_id_is_string(): void
+    {
+        $p = $this->makePortfolio()->load('service');
+        $p->service->setRawAttributes(array_merge($p->service->getAttributes(), ['provider_id' => (string) $this->owner->id]));
+
+        $this->assertIsString($p->service->provider_id);
+        $this->assertTrue((new \App\Policies\PortfolioPolicy())->update($this->owner, $p));
+        $this->assertFalse((new \App\Policies\PortfolioPolicy())->update($this->makeUser('lain'), $p));
+    }
+
+    #[Test]
     public function seeder_adds_samples_for_seeded_services(): void
     {
         $this->makeService($this->owner, 'Desain presentasi (PPT)');

@@ -73,7 +73,7 @@ Route::middleware('auth')->group(function () {
         ->middlewareFor(['create', 'store', 'edit', 'update'], 'verified.student');                     // PBI-04
     Route::patch('portfolios/{portfolio}/status', [PortfolioController::class, 'toggleStatus'])->middleware('verified.student')->name('portfolios.status'); // PBI-06
     Route::resource('portfolios', PortfolioController::class)->except(['show'])
-        ->middlewareFor(['create', 'store', 'edit', 'update'], 'verified.student');                     // PBI-06
+        ->middlewareFor(['create', 'store', 'edit', 'update', 'destroy'], 'verified.student');                     // PBI-06
     Route::resource('favorites', FavoriteController::class)->only(['index', 'store', 'update', 'destroy']);   // PBI-07
     Route::resource('saved-searches', SavedSearchController::class)->only(['index', 'store', 'update', 'destroy']); // PBI-08
     Route::resource('requests', ServiceRequestController::class)

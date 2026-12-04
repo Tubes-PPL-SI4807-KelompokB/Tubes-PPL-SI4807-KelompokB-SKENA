@@ -57,8 +57,7 @@ class PortfolioController extends Controller
 
     public function store(PortfolioRequest $request)
     {
-        $portfolio = $this->fill(new Portfolio(), $request);
-        $portfolio->save();
+        $portfolio = $this->persist(new Portfolio(), $request);
 
         return redirect()->route('portfolios.index')
             ->with('success', "Portofolio \"{$portfolio->title}\" berhasil disimpan");
@@ -78,7 +77,7 @@ class PortfolioController extends Controller
     {
         Gate::authorize('update', $portfolio);
 
-        $this->fill($portfolio, $request)->save();
+        $this->persist($portfolio, $request);
 
         return redirect()->route('portfolios.index')
             ->with('success', "Portofolio \"{$portfolio->title}\" berhasil diperbarui");
@@ -114,6 +113,33 @@ class PortfolioController extends Controller
         return Service::where('provider_id', $request->user()->id)->orderBy('judul')->get(['id', 'judul', 'status']);
     }
 
+    /**
+     * Isi lalu simpan portofolio. Berkas lama baru dihapus setelah data tersimpan,
+     * dan berkas baru dibuang lagi bila penyimpanan gagal, agar data tidak menunjuk
+     * ke berkas yang sudah hilang dan tidak ada berkas yatim di storage.
+     */
+    private function persist(Portfolio $portfolio, PortfolioRequest $request): Portfolio
+    {
+        $oldFile = $portfolio->file_path;
+        $this->fill($portfolio, $request);
+        $newFile = $portfolio->file_path !== $oldFile ? $portfolio->file_path : null;
+
+        try {
+            $portfolio->save();
+        } catch (\Throwable $e) {
+            if ($newFile) {
+                Storage::disk('public')->delete($newFile);
+            }
+            throw $e;
+        }
+
+        if ($oldFile && $oldFile !== $portfolio->file_path) {
+            Storage::disk('public')->delete($oldFile);
+        }
+
+        return $portfolio;
+    }
+
     private function fill(Portfolio $portfolio, PortfolioRequest $request): Portfolio
     {
         $portfolio->fill([
@@ -124,18 +150,11 @@ class PortfolioController extends Controller
         ]);
 
         if ($request->validated('kind') === 'tautan') {
-            if ($portfolio->file_path) {
-                Storage::disk('public')->delete($portfolio->file_path);
-            }
             $portfolio->file_path = null;
             $portfolio->external_url = $request->validated('external_url');
         } elseif ($request->hasFile('file')) {
-            $old = $portfolio->file_path;
             $portfolio->file_path = $request->file('file')->store('portfolios', 'public');
             $portfolio->external_url = null;
-            if ($old) {
-                Storage::disk('public')->delete($old);
-            }
         }
 
         return $portfolio;
