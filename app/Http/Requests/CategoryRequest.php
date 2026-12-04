@@ -2,8 +2,11 @@
 
 namespace App\Http\Requests;
 
+use App\Models\ServiceCategory;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 /**
  * Validasi tambah/ubah kategori jasa – PBI-05 (FR-11). Hanya admin (dicek middleware role:admin).
@@ -21,7 +24,7 @@ class CategoryRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         $this->merge([
-            'nama_kategori' => trim((string) $this->input('nama_kategori')),
+            'nama_kategori' => Str::squish((string) $this->input('nama_kategori')),
             'deskripsi'     => trim((string) $this->input('deskripsi')) ?: null,
         ]);
     }
@@ -33,6 +36,27 @@ class CategoryRequest extends FormRequest
         return [
             'nama_kategori' => ['required', 'string', 'max:100', Rule::unique('service_categories', 'nama_kategori')->ignore($id)],
             'deskripsi'     => ['nullable', 'string', 'max:500'],
+        ];
+    }
+
+    /** "desain" dan "Desain" dianggap kategori yang sama (MySQL maupun SQLite). */
+    public function after(): array
+    {
+        return [
+            function (Validator $validator) {
+                if ($validator->errors()->has('nama_kategori')) {
+                    return;
+                }
+
+                $current = $this->route('category');
+                $taken = ServiceCategory::whereRaw('LOWER(nama_kategori) = ?', [mb_strtolower($this->input('nama_kategori'))])
+                    ->when($current, fn ($q) => $q->whereKeyNot($current instanceof ServiceCategory ? $current->id : $current))
+                    ->exists();
+
+                if ($taken) {
+                    $validator->errors()->add('nama_kategori', $this->messages()['nama_kategori.unique']);
+                }
+            },
         ];
     }
 
