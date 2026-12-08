@@ -2,33 +2,121 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Controllers\Controller;
+use App\Http\Requests\WorkProgressRequest;
+use App\Models\Order;
+use App\Models\Payment;
+use App\Models\WorkProgress;
 use Illuminate\Http\Request;
 
-/**
- * WorkProgressController – PBI-14
- * PIC: Firzatullah
- */
 class WorkProgressController extends Controller
 {
-    /** PBI-14 – daftar */
-    public function index() {}
+    public function index(Request $request)
+    {
+        $user   = auth()->user();
+        $role   = $request->input('role', 'penyedia');
+        $status = $request->input('status', 'semua');
+        $search = trim((string) $request->input('search', ''));
 
-    /** PBI-14 – form tambah */
-    public function create() {}
+        $query = Order::with([
+            'service.provider',
+            'serviceRequest',
+            'seeker',
+            'payment',
+            'latestWorkProgress',
+        ])->whereHas('payment', fn ($q) => $q->where('status', Payment::STATUS_LUNAS));
 
-    /** PBI-14 – simpan */
-    public function store(Request $request) {}
+        if (!$user->isAdmin()) {
+            if ($role === 'pencari') {
+                $query->asSeeker($user->id);
+            } else {
+                $role = 'penyedia';
+                $query->asProvider($user->id);
+            }
+        }
 
-    /** PBI-14 – detail */
-    public function show($id) {}
+        if ($search !== '') {
+            $numericSearch = ltrim(str_ireplace(['#SKN-', '#ORD-', '#'], '', $search), '0');
+            $query->where(function ($q) use ($search, $numericSearch) {
+                $q->whereHas('service', fn ($s) => $s->where('judul', 'like', "%{$search}%"));
+                if ($numericSearch !== '' && ctype_digit($numericSearch)) {
+                    $q->orWhere('id', (int) $numericSearch);
+                }
+            });
+        }
 
-    /** PBI-14 – form edit */
-    public function edit($id) {}
+        $orders = $query->latest()->get();
 
-    /** PBI-14 – update */
-    public function update(Request $request, $id) {}
+        // Filter berdasarkan status progres terbaru (default: menunggu)
+        if (in_array($status, WorkProgress::STATUSES, true)) {
+            $orders = $orders->filter(function (Order $order) use ($status) {
+                $current = $order->latestWorkProgress?->status ?? WorkProgress::STATUS_MENUNGGU;
+                return $current === $status;
+            })->values();
+        } else {
+            $status = 'semua';
+        }
 
-    /** PBI-14 – hapus */
-    public function destroy($id) {}
+        return view('work-progress.index', compact('orders', 'role', 'status', 'search'));
+    }
+
+    public function show($id)
+    {
+        $user  = auth()->user();
+        $order = Order::with([
+            'service.provider',
+            'service.category',
+            'serviceRequest',
+            'seeker',
+            'payment',
+            'workProgresses.updater',
+        ])->findOrFail($id);
+
+        abort_if(!$order->isVisibleTo($user), 403, 'Anda tidak memiliki akses ke status pengerjaan pesanan ini.');
+
+        $canUpdate = $user->isAdmin() || $order->isProvider($user);
+        $currentStatus = $order->latestWorkProgress?->status ?? WorkProgress::STATUS_MENUNGGU;
+
+        return view('work-progress.show', compact('order', 'canUpdate', 'currentStatus'));
+    }
+
+    public function update(WorkProgressRequest $request, $id)
+    {
+        $user  = auth()->user();
+        $order = Order::with(['service', 'payment'])->findOrFail($id);
+
+        abort_if(
+            !$user->isAdmin() && !$order->isProvider($user),
+            403,
+            'Hanya penyedia jasa terkait yang dapat memperbarui status pengerjaan.'
+        );
+
+        abort_if(
+            !$order->payment || $order->payment->status !== Payment::STATUS_LUNAS,
+            422,
+            'Status pengerjaan baru dapat diperbarui setelah pembayaran lunas.'
+        );
+
+        $validated = $request->validated();
+        $newStatus = $validated['status'];
+
+        WorkProgress::create([
+            'order_id'     => $order->id,
+            'updated_by'   => $user->id,
+            'title'        => WorkProgress::LABELS[$newStatus] ?? ucfirst($newStatus),
+            'description'  => $validated['description'] ?? null,
+            'status'       => $newStatus,
+            'completed_at' => $newStatus === WorkProgress::STATUS_SELESAI ? now() : null,
+        ]);
+
+        // Sinkronkan status utama pada tabel orders
+        $orderStatus = match ($newStatus) {
+            WorkProgress::STATUS_SELESAI => Order::SELESAI,
+            WorkProgress::STATUS_REVISI  => Order::REVISI,
+            default                      => Order::DIKERJAKAN,
+        };
+        $order->update(['status' => $orderStatus]);
+
+        return redirect()->route('work-progress.show', $order->id)
+            ->with('success', 'Status pengerjaan berhasil diperbarui.');
+    }
 }
