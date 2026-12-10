@@ -29,16 +29,16 @@
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3">
         @foreach($stats as $s)
             @php $alert = $s['alert'] ?? false; @endphp
-            <div class="rounded-3xl p-4 sm:p-5 flex flex-col min-w-0 shadow-card border {{ $alert ? 'bg-[#FFFBF2] border-warning/40' : 'bg-white border-border' }}">
+            <div class="rounded-3xl p-4 sm:p-5 flex flex-col min-w-0 shadow-card border {{ $alert ? 'bg-[#FFFBF2] border-[#FCE3B0]' : 'bg-white border-border' }}">
                 <div class="flex justify-between items-center gap-2">
                     <span class="text-[11px] leading-[1.3] font-bold tracking-[0.04em] uppercase whitespace-nowrap {{ $alert ? 'text-on-warning-container' : 'text-on-surface-muted' }}">{{ $s['label'] }}</span>
-                    <span class="w-9 h-9 flex-none rounded-full grid place-items-center {{ $alert ? 'bg-warning-container text-on-warning-container' : 'bg-tint text-primary' }}" aria-hidden="true">
+                    <span class="w-9 h-9 flex-none rounded-full grid place-items-center {{ $alert ? 'bg-warning-container text-on-warning-container' : 'bg-tint-strong text-primary' }}" aria-hidden="true">
                         <span class="msr" style="font-size:20px">{{ $s['icon'] }}</span>
                     </span>
                 </div>
                 <div class="mt-4 font-bold tracking-[-0.02em] leading-[1.1] {{ ($s['money'] ?? false) ? 'text-[24px] py-1.5' : 'text-[38px]' }} break-words">{{ $s['value'] }}</div>
                 <div class="mt-4 pt-3.5 border-t border-border text-[13px] leading-[1.4] flex items-center gap-1.5
-                    {{ $alert ? 'text-on-warning-container font-semibold' : (($s['trend'] ?? false) ? 'text-on-success-container font-semibold' : 'text-on-surface-muted') }}">
+                    {{ $alert ? 'text-on-warning-container font-semibold' : (($s['trend'] ?? false) ? 'text-success font-semibold' : 'text-on-surface-muted') }}">
                     @if($alert)
                         <span class="w-2 h-2 rounded-full bg-warning flex-none" aria-hidden="true"></span>
                     @elseif($s['trend'] ?? false)

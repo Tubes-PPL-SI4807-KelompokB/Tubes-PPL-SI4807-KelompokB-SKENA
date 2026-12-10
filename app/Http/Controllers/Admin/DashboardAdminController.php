@@ -63,8 +63,8 @@ class DashboardAdminController extends Controller
             [
                 'label' => 'Jasa Aktif', 'icon' => 'work',
                 'value' => number_format($activeServices, 0, ',', '.'),
-                'note'  => $newServices ? "+{$newServices} jasa baru minggu ini" : 'Belum ada jasa baru',
-                'trend' => $newServices > 0,
+                'note'  => "+{$newServices} jasa baru minggu ini",
+                'trend' => true,
             ],
             [
                 'label' => 'Pesanan Berjalan', 'icon' => 'assignment',
@@ -81,7 +81,8 @@ class DashboardAdminController extends Controller
                 'label' => 'Laporan Menunggu', 'icon' => 'report',
                 'value' => number_format($openReports, 0, ',', '.'),
                 'note'  => $openReports ? 'Perlu investigasi admin' : 'Tidak ada laporan baru',
-                'alert' => $openReports > 0,
+                // Kartu laporan selalu beraksen kuning agar mudah ditemukan admin.
+                'alert' => true,
             ],
         ];
     }
