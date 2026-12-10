@@ -529,3 +529,22 @@ html{scroll-padding-top:120px}
   .saved-search-actions{display:grid;grid-template-columns:1fr 1fr}
   .saved-search-actions>*{width:100%}
 }
+
+/* TIM-B tb-3: dialog konfirmasi keluar (kartu pengguna) */
+.dialog.logout{max-width:480px;align-items:center;text-align:center;padding:32px 32px 24px}
+.dialog.logout .di{width:56px;height:56px}
+.dialog.logout h2{font-size:22px}
+.dialog.logout #logoutDesc{max-width:340px}
+.lo-card{width:100%;margin-top:10px;background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:16px;text-align:left}
+.lo-user{display:flex;align-items:center;gap:14px}
+.lo-ava{width:52px;height:52px;border-radius:50%;flex:none;object-fit:cover;background:var(--tint2);color:var(--p);display:grid;place-items:center;font-weight:700;font-size:17px}
+.lo-who{min-width:0;display:flex;flex-direction:column;gap:2px}
+.lo-who b{font-size:16px;display:flex;align-items:center;gap:6px;overflow-wrap:anywhere}
+.lo-verified{width:18px;height:18px;flex:none;color:var(--p)}
+.lo-who span{font-size:13px;color:var(--muted)}
+.lo-who small{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--p)}
+.lo-note{display:flex;align-items:center;gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+.lo-note b{color:var(--ink)}
+.lo-dot{width:8px;height:8px;border-radius:50%;background:var(--ok);flex:none}
+.dialog.logout .acts{width:100%}
+.dialog.logout .lo-foot{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:6px;font-size:12px}
