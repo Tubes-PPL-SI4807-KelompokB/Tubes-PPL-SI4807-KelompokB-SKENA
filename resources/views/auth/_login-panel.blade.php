@@ -12,17 +12,17 @@
 
     <div class="relative">
         <span class="inline-flex items-center gap-2 h-7 px-3.5 rounded-full bg-white/15 border border-white/20 text-[11px] font-bold tracking-[0.12em]">
-            <span class="w-1.5 h-1.5 rounded-full bg-white" aria-hidden="true"></span>SELAMAT DATANG KEMBALI
+            <span class="w-1.5 h-1.5 rounded-full bg-white" aria-hidden="true"></span>SELAMAT DATANG DI SKENA
         </span>
 
-        <h1 class="mt-6 text-[52px] leading-[1.06] tracking-[-0.03em] font-bold">Masuk &amp;<br>Lanjutkan<br>Kolaborasi<br>Kampus</h1>
+        <h1 class="mt-6 text-[52px] leading-[1.06] tracking-[-0.03em] font-bold">Ubah Skill<br>Jadi Penghasilan</h1>
 
         <p class="mt-5 max-w-[400px] text-[15px] leading-[1.6] text-white/90">
-            Akses ratusan jasa tugas, desain, tutor, dan proyek mahasiswa dari berbagai kampus tepercaya.
+            Marketplace jasa kecil khusus mahasiswa
         </p>
 
         <ul class="mt-7 flex flex-col items-start gap-2.5">
-            @foreach([['verified_user', 'Akses Instan & Aman'], ['account_balance', 'Terverifikasi Email Kampus'], ['swap_horiz', 'Satu Akun Dua Peran']] as [$ic, $label])
+            @foreach([['sell', 'Harga Ramah Mahasiswa'], ['verified_user', 'Komunitas Tepercaya'], ['star', 'Portofolio & Rating']] as [$ic, $label])
                 <li class="h-9 px-4 rounded-full bg-white/15 border border-white/20 flex items-center gap-2 text-[13px] font-semibold">
                     <span class="msr" style="font-size:17px" aria-hidden="true">{{ $ic }}</span>{{ $label }}
                 </li>
