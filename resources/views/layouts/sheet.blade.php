@@ -56,6 +56,42 @@
         <a class="logo" href="{{ route('dashboard') }}">SKENA</a>
         <button class="circ" id="closeDrawer" aria-label="Tutup menu"><span class="msr">close</span></button>
     </div>
+    @auth
+        @php
+            $drawerInitials = collect(preg_split('/\s+/', trim($authUser->name)))->filter()->take(2)
+                ->map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)))->implode('');
+            $drawerAvatar = $authUser->profile?->avatar ? asset('storage/'.$authUser->profile->avatar) : null;
+            [$drawerBadge, $drawerTone] = $authUser->isAdmin()
+                ? ['Akses Penuh', 'blue']
+                : match ($authUser->student_verification_status) {
+                    'verified' => ['Mahasiswa Aktif', 'green'],
+                    'pending'  => ['Menunggu Verifikasi', 'amber'],
+                    'rejected' => ['Verifikasi Ditolak', 'red'],
+                    default    => ['Belum Terverifikasi', 'gray'],
+                };
+            $drawerRole = match ($authUser->role?->name) {
+                'admin'      => 'Administrator',
+                'freelancer' => 'Pencari & Penyedia',
+                'client'     => 'Pencari Jasa',
+                default      => $authUser->role?->display_name ?? '-',
+            };
+        @endphp
+        <a class="dprof" href="{{ route('profile.index') }}" aria-label="Profil {{ $authUser->name }}">
+            <span class="dp-top">
+                @if($drawerAvatar)
+                    <img class="dp-ava" src="{{ $drawerAvatar }}" alt="">
+                @else
+                    <span class="dp-ava" aria-hidden="true">{{ $drawerInitials }}</span>
+                @endif
+                <span class="dp-who">
+                    <b>{{ $authUser->name }}</b>
+                    <span>{{ $authUser->nim ? 'NIM: '.$authUser->nim : $authUser->email }}</span>
+                    <i class="dp-badge {{ $drawerTone }}">{{ $drawerBadge }}</i>
+                </span>
+            </span>
+            <span class="dp-role"><small>Peran saat ini</small><em>{{ $drawerRole }}</em></span>
+        </a>
+    @endauth
     <nav>
         @section('drawer-nav')
             @auth
