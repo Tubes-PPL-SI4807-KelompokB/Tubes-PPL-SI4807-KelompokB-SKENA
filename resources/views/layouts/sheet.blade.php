@@ -154,7 +154,6 @@
                             <span>{{ $userMeta }}</span>
                         </div>
                         <a href="{{ route('profile.index') }}"><span class="msr">person</span>Profil Saya</a>
-                        <a href="{{ route('dashboard') }}#ringkasan"><span class="msr">sync_alt</span>Ganti Peran</a>
                         <form method="POST" action="{{ route('logout') }}" data-confirm-logout>
                             @csrf
                             <button type="submit"><span class="msr">logout</span>Keluar</button>
