@@ -46,8 +46,9 @@
 
 {{-- DRAWER NAVIGASI (Claude Design: Header.dc.html) --}}
 @php
-    $navItem = fn ($label, $icon, $href, $on = false) =>
-        '<a class="'.($on ? 'on' : '').'" href="'.e($href).'"'.($on ? ' aria-current="page"' : '').'><span class="msr">'.$icon.'</span>'.e($label).'</a>';
+    $navItem = fn ($label, $icon, $href, $on = false, $badge = 0) =>
+        '<a class="'.($on ? 'on' : '').'" href="'.e($href).'"'.($on ? ' aria-current="page"' : '').'><span class="msr" aria-hidden="true">'.$icon.'</span>'.e($label)
+        .($badge > 0 ? '<em aria-label="'.(int) $badge.' belum dibaca">'.($badge > 99 ? '99+' : (int) $badge).'</em>' : '').'</a>';
 @endphp
 <div class="scrim" id="scrim"></div>
 <aside class="drawer" id="drawer" aria-label="Menu utama" aria-hidden="true">
@@ -58,14 +59,34 @@
     <nav>
         @section('drawer-nav')
             @auth
+                @php
+                    // Badge Chat: pesan belum dibaca dari lawan bicara di pesanan milik pengguna (PBI-15).
+                    $chatUnread = \App\Models\Message::whereNull('read_at')
+                        ->where('sender_id', '!=', $authUser->id)
+                        ->whereIn('order_id', \App\Models\Order::where('seeker_id', $authUser->id)
+                            ->orWhereHas('service', fn ($q) => $q->where('provider_id', $authUser->id))
+                            ->select('id'))
+                        ->count();
+                @endphp
                 {!! $navItem('Beranda', 'home', route('dashboard'), request()->routeIs('dashboard')) !!}
-                {!! $navItem('Pesanan', 'receipt_long', route('orders.index'), request()->routeIs('orders.*')) !!}
-                {!! $navItem('Request Saya', 'assignment', route('requests.index'), request()->routeIs('requests.*')) !!}
-                {!! $navItem('Pembayaran', 'payments', route('payments.index'), request()->routeIs('payments.*')) !!}
-                {!! $navItem('Chat', 'chat_bubble', route('messages.index'), request()->routeIs('messages.*')) !!}
+                {!! $navItem('Jelajahi Jasa', 'explore', route('home'), request()->routeIs('home', 'services.show')) !!}
                 {!! $navItem('Wishlist', 'favorite', route('favorites.index'), request()->routeIs('favorites.*')) !!}
-                {!! $navItem('Jasa Saya', 'storefront', route('services.index'), request()->routeIs('services.*')) !!}
+                {!! $navItem('Pencarian Tersimpan', 'bookmark', route('saved-searches.index'), request()->routeIs('saved-searches.*')) !!}
+
+                <span class="grp">Transaksi</span>
+                {!! $navItem('Request Saya', 'assignment', route('requests.index'), request()->routeIs('requests.*')) !!}
+                {!! $navItem('Pesanan', 'receipt_long', route('orders.index'), request()->routeIs('orders.*')) !!}
+                {!! $navItem('Pembayaran', 'payments', route('payments.index'), request()->routeIs('payments.*')) !!}
+                {!! $navItem('Chat', 'chat_bubble', route('messages.index'), request()->routeIs('messages.*'), $chatUnread) !!}
+                {!! $navItem('Ulasan', 'reviews', route('reviews.index'), request()->routeIs('reviews.*')) !!}
+
+                <span class="grp">Toko Saya</span>
+                {!! $navItem('Jasa Saya', 'storefront', route('services.index'), request()->routeIs('services.index', 'services.create', 'services.edit')) !!}
+                {!! $navItem('Skill', 'workspace_premium', route('skills.index'), request()->routeIs('skills.*')) !!}
                 {!! $navItem('Portofolio', 'folder_open', route('portfolios.index'), request()->routeIs('portfolios.*')) !!}
+                {!! $navItem('Penghasilan', 'trending_up', route('transactions.index'), request()->routeIs('transactions.*')) !!}
+
+                <hr class="sep">
                 {!! $navItem('Profil', 'person', route('profile.index'), request()->routeIs('profile.*')) !!}
             @else
                 {!! $navItem('Beranda', 'home', route('dashboard'), request()->routeIs('dashboard')) !!}

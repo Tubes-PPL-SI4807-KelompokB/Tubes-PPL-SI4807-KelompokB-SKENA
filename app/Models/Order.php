@@ -116,6 +116,12 @@ class Order extends Model
         return $this->hasMany(Message::class, 'order_id')->orderBy('created_at');
     }
 
+    /** PBI-16: ulasan pencari jasa untuk pesanan ini. */
+    public function review(): HasOne
+    {
+        return $this->hasOne(Review::class, 'order_id');
+    }
+
     // ── Scope ────────────────────────────────────────────────
 
     /** Pesanan yang dibuat pengguna sebagai pencari jasa. */

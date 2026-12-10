@@ -11,9 +11,9 @@ class Report extends Model
 
     protected $table = 'reports';
 
-    protected $fillable = [
-        // TODO: definisikan kolom yang dapat diisi
-    ];
+    protected $primaryKey = 'id';
 
-    // TODO: tambahkan relasi Eloquent sesuai ERD
+    protected $fillable = [];
+
+    public $timestamps = true;
 }

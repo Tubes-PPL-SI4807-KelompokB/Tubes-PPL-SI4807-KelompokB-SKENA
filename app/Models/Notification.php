@@ -51,6 +51,7 @@ class Notification extends Model
         $data = $this->data ?? [];
 
         return match (true) {
+            isset($data['review_id'])          => route('reviews.index', ['tab' => 'diterima']), // PBI-16
             isset($data['payment_id'])         => route('payments.show', $data['payment_id']),
             isset($data['order_id'])           => route('orders.show', $data['order_id']),
             isset($data['service_request_id']) => route('orders.index', ['peran' => 'penyedia', 'status' => 'baru']),
