@@ -56,6 +56,42 @@
         <a class="logo" href="{{ route('dashboard') }}">SKENA</a>
         <button class="circ" id="closeDrawer" aria-label="Tutup menu"><span class="msr">close</span></button>
     </div>
+    @auth
+        @php
+            $drawerInitials = collect(preg_split('/\s+/', trim($authUser->name)))->filter()->take(2)
+                ->map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)))->implode('');
+            $drawerAvatar = $authUser->profile?->avatar ? asset('storage/'.$authUser->profile->avatar) : null;
+            [$drawerBadge, $drawerTone] = $authUser->isAdmin()
+                ? ['Akses Penuh', 'blue']
+                : match ($authUser->student_verification_status) {
+                    'verified' => ['Mahasiswa Aktif', 'green'],
+                    'pending'  => ['Menunggu Verifikasi', 'amber'],
+                    'rejected' => ['Verifikasi Ditolak', 'red'],
+                    default    => ['Belum Terverifikasi', 'gray'],
+                };
+            $drawerRole = match ($authUser->role?->name) {
+                'admin'      => 'Administrator',
+                'freelancer' => 'Pencari & Penyedia',
+                'client'     => 'Pencari Jasa',
+                default      => $authUser->role?->display_name ?? '-',
+            };
+        @endphp
+        <a class="dprof" href="{{ route('profile.index') }}" aria-label="Profil {{ $authUser->name }}">
+            <span class="dp-top">
+                @if($drawerAvatar)
+                    <img class="dp-ava" src="{{ $drawerAvatar }}" alt="">
+                @else
+                    <span class="dp-ava" aria-hidden="true">{{ $drawerInitials }}</span>
+                @endif
+                <span class="dp-who">
+                    <b>{{ $authUser->name }}</b>
+                    <span>{{ $authUser->nim ? 'NIM: '.$authUser->nim : $authUser->email }}</span>
+                    <i class="dp-badge {{ $drawerTone }}">{{ $drawerBadge }}</i>
+                </span>
+            </span>
+            <span class="dp-role"><small>Peran saat ini</small><em>{{ $drawerRole }}</em></span>
+        </a>
+    @endauth
     <nav>
         @section('drawer-nav')
             @auth
@@ -154,7 +190,6 @@
                             <span>{{ $userMeta }}</span>
                         </div>
                         <a href="{{ route('profile.index') }}"><span class="msr">person</span>Profil Saya</a>
-                        <a href="{{ route('dashboard') }}#ringkasan"><span class="msr">sync_alt</span>Ganti Peran</a>
                         <form method="POST" action="{{ route('logout') }}" data-confirm-logout>
                             @csrf
                             <button type="submit"><span class="msr">logout</span>Keluar</button>
@@ -183,15 +218,54 @@
 
 {{-- TIM-B tb-3: konfirmasi keluar (dibuka oleh form[data-confirm-logout]) --}}
 @auth
+@php
+    $logoutAvatar = $authUser->profile?->avatar ? asset('storage/'.$authUser->profile->avatar) : null;
+    $logoutMeta = $authUser->isAdmin()
+        ? $authUser->email
+        : collect([$authUser->nim ? 'NIM '.$authUser->nim : null, $authUser->major])->filter()->implode(' • ');
+    // Pesanan yang masih berjalan, sebagai pencari maupun penyedia jasa (PBI-11, hanya dibaca).
+    $ongoingOrders = $authUser->isAdmin() ? 0 : \App\Models\Order::whereIn('status', [\App\Models\Order::DIKERJAKAN, \App\Models\Order::REVISI])
+        ->where(fn ($q) => $q->where('seeker_id', $authUser->id)
+            ->orWhereHas('service', fn ($s) => $s->where('provider_id', $authUser->id)))
+        ->count();
+@endphp
 <div class="dialog-wrap" id="logoutDialog" hidden>
-    <div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="logoutTitle" aria-describedby="logoutDesc">
-        <span class="di"><svg class="ic" style="width:24px;height:24px"><use href="#i-out"/></svg></span>
-        <h2 id="logoutTitle">Yakin ingin keluar?</h2>
-        <p id="logoutDesc">Kamu bisa masuk lagi kapan saja.</p>
+    <div class="dialog logout" role="alertdialog" aria-modal="true" aria-labelledby="logoutTitle" aria-describedby="logoutDesc">
+        <span class="di"><svg class="ic" style="width:24px;height:24px" aria-hidden="true"><use href="#i-out"/></svg></span>
+        <h2 id="logoutTitle">Yakin Ingin Keluar?</h2>
+        <p id="logoutDesc">Kamu bisa masuk lagi kapan saja menggunakan email kampus aktif.</p>
+
+        <div class="lo-card">
+            <div class="lo-user">
+                @if($logoutAvatar)
+                    <img class="lo-ava" src="{{ $logoutAvatar }}" alt="Foto profil {{ $authUser->name }}">
+                @else
+                    <span class="lo-ava" aria-hidden="true">{{ $initials ?? '' }}</span>
+                @endif
+                <div class="lo-who">
+                    <b>
+                        {{ $authUser->name }}
+                        @if($authUser->isVerifiedStudent())
+                            <svg class="lo-verified" viewBox="0 0 24 24" role="img" aria-label="Mahasiswa terverifikasi"><path fill="currentColor" d="m12 1.5 2.6 1.9 3.2-.1 1 3 2.6 1.9-1 3 1 3-2.6 1.9-1 3-3.2-.1L12 22.5l-2.6-1.9-3.2.1-1-3L2.6 15.8l1-3-1-3 2.6-1.9 1-3 3.2.1z"/><path d="m8.5 12 2.5 2.5 4.5-5" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        @endif
+                    </b>
+                    @if($logoutMeta)<span>{{ $logoutMeta }}</span>@endif
+                    @if($authUser->university)<small>{{ $authUser->university }}</small>@endif
+                </div>
+            </div>
+            @if($ongoingOrders > 0)
+                <div class="lo-note">
+                    <i class="lo-dot" aria-hidden="true"></i>
+                    <span><b>{{ $ongoingOrders }} Pesanan Sedang Berjalan</b> akan tetap aman di sistem.</span>
+                </div>
+            @endif
+        </div>
+
         <div class="acts">
             <button type="button" class="btn-line" data-cancel>Batal</button>
-            <button type="button" class="btn-primary" data-ok>Keluar</button>
+            <button type="button" class="btn-primary" data-ok>Keluar <span class="msr" aria-hidden="true" style="font-size:18px">arrow_forward</span></button>
         </div>
+        <p class="lo-foot"><svg class="ic" style="width:14px;height:14px" aria-hidden="true"><use href="#i-lock"/></svg> Sesi browser di perangkat ini akan ditutup secara aman.</p>
     </div>
 </div>
 @endauth
