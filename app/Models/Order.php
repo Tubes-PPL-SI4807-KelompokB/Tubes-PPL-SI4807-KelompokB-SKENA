@@ -101,6 +101,21 @@ class Order extends Model
         return $this->hasMany(Negotiation::class, 'order_id');
     }
 
+    public function workProgresses(): HasMany
+    {
+        return $this->hasMany(WorkProgress::class, 'order_id')->latest();
+    }
+
+    public function latestWorkProgress(): HasOne
+    {
+        return $this->hasOne(WorkProgress::class, 'order_id')->latestOfMany();
+    }
+
+    public function messages(): HasMany
+    {
+        return $this->hasMany(Message::class, 'order_id')->orderBy('created_at');
+    }
+
     /** PBI-16: ulasan pencari jasa untuk pesanan ini. */
     public function review(): HasOne
     {
