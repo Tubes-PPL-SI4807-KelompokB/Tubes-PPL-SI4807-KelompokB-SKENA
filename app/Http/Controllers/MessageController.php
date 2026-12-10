@@ -2,33 +2,76 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Controllers\Controller;
+use App\Http\Requests\MessageRequest;
+use App\Models\Message;
+use App\Models\Order;
 use Illuminate\Http\Request;
 
-/**
- * MessageController – PBI-15
- * PIC: Firzatullah
- */
 class MessageController extends Controller
 {
-    /** PBI-15 – daftar */
-    public function index() {}
+    public function index(Request $request)
+    {
+        $user   = auth()->user();
+        $search = trim((string) $request->input('search', ''));
 
-    /** PBI-15 – form tambah */
-    public function create() {}
+        $query = Order::with([
+            'service.provider',
+            'seeker',
+            'latestWorkProgress',
+            'messages' => fn ($q) => $q->with('sender')->orderBy('created_at'),
+        ])->latest();
 
-    /** PBI-15 – simpan */
-    public function store(Request $request) {}
+        if (!$user->isAdmin()) {
+            $query->where(function ($q) use ($user) {
+                $q->where('seeker_id', $user->id)
+                  ->orWhereHas('service', fn ($s) => $s->where('provider_id', $user->id));
+            });
+        }
 
-    /** PBI-15 – detail */
-    public function show($id) {}
+        if ($search !== '') {
+            $query->where(function ($q) use ($search) {
+                $q->whereHas('service', fn ($s) => $s->where('judul', 'like', "%{$search}%"))
+                  ->orWhereHas('seeker', fn ($u) => $u->where('name', 'like', "%{$search}%"))
+                  ->orWhereHas('service.provider', fn ($u) => $u->where('name', 'like', "%{$search}%"));
+            });
+        }
 
-    /** PBI-15 – form edit */
-    public function edit($id) {}
+        $conversations = $query->get();
 
-    /** PBI-15 – update */
-    public function update(Request $request, $id) {}
+        $selectedOrderId = (int) $request->input('order_id', 0);
+        $activeOrder = $selectedOrderId > 0
+            ? $conversations->firstWhere('id', $selectedOrderId)
+            : $conversations->first();
 
-    /** PBI-15 – hapus */
-    public function destroy($id) {}
+        if ($activeOrder) {
+            Message::where('order_id', $activeOrder->id)
+                ->where('sender_id', '!=', $user->id)
+                ->whereNull('read_at')
+                ->update(['read_at' => now()]);
+        }
+
+        $totalUnread = Message::whereIn('order_id', $conversations->pluck('id'))
+            ->where('sender_id', '!=', $user->id)
+            ->whereNull('read_at')
+            ->count();
+
+        return view('messages.index', compact('conversations', 'activeOrder', 'search', 'totalUnread'));
+    }
+
+    public function store(MessageRequest $request)
+    {
+        $user      = auth()->user();
+        $validated = $request->validated();
+        $order     = Order::with(['service', 'seeker'])->findOrFail($validated['order_id']);
+
+        abort_if(!$order->isVisibleTo($user), 403, 'Anda tidak memiliki akses ke percakapan pesanan ini.');
+
+        Message::create([
+            'order_id'  => $order->id,
+            'sender_id' => $user->id,
+            'message'   => trim($validated['message']),
+        ]);
+
+        return redirect()->route('messages.index', ['order_id' => $order->id]);
+    }
 }

@@ -94,6 +94,8 @@ Route::middleware('auth')->group(function () {
     Route::resource('payments', PaymentController::class)->only(['index', 'create', 'store', 'show', 'update', 'destroy'])
         ->middlewareFor(['create', 'store', 'update'], 'verified.student'); // PBI-13
     Route::resource('work-progress', WorkProgressController::class)->only(['index', 'show', 'update']); // PBI-14
+    Route::patch('work-progress/notes/{progress}', [WorkProgressController::class, 'updateNote'])->name('work-progress.notes.update');
+    Route::delete('work-progress/notes/{progress}', [WorkProgressController::class, 'destroyNote'])->name('work-progress.notes.destroy');
     Route::resource('messages', MessageController::class)->only(['index', 'store']);               // PBI-15
     Route::resource('reviews', ReviewController::class)->only(['index', 'store', 'update', 'destroy'])
         ->middlewareFor(['store', 'update'], 'verified.student');                                   // PBI-16
