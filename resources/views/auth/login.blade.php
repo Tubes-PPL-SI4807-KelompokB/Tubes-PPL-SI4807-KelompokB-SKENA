@@ -18,7 +18,7 @@
 @section('content')
 <div class="grid grid-cols-1 lg:grid-cols-2 gap-card-gap mt-2">
 
-    @include('auth._brand-panel', ['photo' => 'hero-tutor.jpg', 'alt' => 'Mahasiswa di kampus'])
+    @include('auth._login-panel')
 
     <div class="bg-white border border-border rounded-3xl shadow-card px-6 py-10 sm:p-14 flex flex-col justify-center gap-5 w-full">
         @if($expired)

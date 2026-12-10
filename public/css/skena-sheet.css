@@ -569,3 +569,61 @@ html{scroll-padding-top:120px}
 .dp-role{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:16px;padding-top:12px;border-top:1px solid var(--line)}
 .dp-role small{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 .dp-role em{font-style:normal;font-size:13px;font-weight:700;color:var(--p-hover);text-align:right}
+
+/* ── Gerak & umpan balik (gaya "fluid": respons saat ditekan, transisi halus, bisa diinterupsi) ── */
+:root{--ease-out:cubic-bezier(.2,.8,.2,1);--ease-spring:cubic-bezier(.34,1.3,.64,1)}
+
+/* Tanpa jeda ketuk 300 ms dan tanpa kilatan abu-abu bawaan di ponsel */
+a,button,[role=button],label,summary{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+
+/* Tombol mengecil sedikit TEPAT saat ditekan, lalu kembali dengan halus */
+.btn-primary,.btn-line,.btn-tint,.btn-white,.btn-ghost,.btn-danger,.circ,.tab,.icon-btn span,
+.drawer nav a,.drawer nav form button,.dropdown a,.dropdown form button,.dprof,.role-card,
+a.rounded-full,button.rounded-full,.dialog .acts>*{
+  transition:scale .22s var(--ease-out),background-color .2s,color .2s,border-color .2s,box-shadow .2s,opacity .2s}
+:is(.btn-primary,.btn-line,.btn-tint,.btn-white,.btn-ghost,.btn-danger,.circ,.tab,.drawer nav a,.drawer nav form button,
+.dropdown a,.dropdown form button,a.rounded-full,button.rounded-full,.dialog .acts>*):not(:disabled):active{scale:.96;transition-duration:.06s}
+:is(.dprof,.role-card):active{scale:.985;transition-duration:.06s}
+.icon-btn:active span{scale:.92;transition-duration:.06s}
+
+/* Kartu: naik lembut saat di-hover (hanya perangkat dengan pointer) */
+@media (hover:hover){.card:hover{transform:translateY(-3px)}}
+
+/* Dropdown: tumbuh dari tombol pemicunya (pojok kanan atas), bisa dibuka-tutup kapan saja */
+.dropdown,.dropdown.open{display:block}
+.dropdown{opacity:0;visibility:hidden;pointer-events:none;transform-origin:top right;scale:.96;translate:0 -6px;
+  transition:opacity .16s ease,scale .22s var(--ease-out),translate .22s var(--ease-out),visibility 0s linear .22s}
+.dropdown.open{opacity:1;visibility:visible;pointer-events:auto;scale:1;translate:0 0;transition-delay:0s}
+
+/* Drawer & scrim: pegas yang sedikit lebih hidup */
+.drawer{transition:transform .38s var(--ease-out),box-shadow .38s}
+.drawer.open{box-shadow:12px 0 40px -12px rgba(15,23,42,.25)}
+
+/* Dialog: latar memudar, kartu muncul dari tengah */
+.dialog-wrap:not([hidden]){animation:sk-fade .2s ease both}
+.dialog-wrap:not([hidden]) .dialog{animation:sk-pop .32s var(--ease-spring) both}
+
+/* Toast: masuk naik sedikit */
+.toast{animation:sk-rise .35s var(--ease-out) both}
+
+@keyframes sk-fade{from{opacity:0}}
+@keyframes sk-pop{from{opacity:0;scale:.94;translate:0 8px}}
+@keyframes sk-rise{from{opacity:0;translate:0 12px}}
+
+/* Perpindahan halaman: crossfade lembut (Chrome, Edge, Safari 18.2+); header tetap diam */
+@view-transition{navigation:auto}
+.topbar{view-transition-name:skena-topbar}
+::view-transition-old(root){animation:sk-page-out .16s ease both}
+::view-transition-new(root){animation:sk-page-in .28s var(--ease-out) both}
+@keyframes sk-page-out{to{opacity:0}}
+@keyframes sk-page-in{from{opacity:0;translate:0 10px}}
+
+@media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+
+/* Pengguna yang mengurangi gerak: tanpa geser/skala, cukup perubahan instan atau pudar singkat */
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important}
+  :active{scale:none!important}
+  .card:hover{transform:none}
+  ::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}
+}

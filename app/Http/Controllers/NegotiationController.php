@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Events\NegotiationAccepted;
 use App\Models\Negotiation;
 use App\Models\Order;
 use App\Models\Payment;
@@ -342,17 +343,9 @@ class NegotiationController extends Controller
                             'status' => Negotiation::STATUS_WITHDRAWN,
                         ]);
 
-                    // Perbarui nominal jika pembayaran masih menunggu.
-                    if (
-                        $order->payment &&
-                        $order->payment->status === Payment::STATUS_MENUNGGU_PEMBAYARAN
-                    ) {
-                        $order->payment->update([
-                            'amount' => (int) round(
-                                (float) $offer->harga_tawar
-                            ),
-                        ]);
-                    }
+                    // Nominal tagihan diselaraskan oleh modul Pembayaran (PBI-13) lewat event,
+                    // di dalam transaksi yang sama agar harga pesanan & tagihan tetap konsisten.
+                    NegotiationAccepted::dispatch($order, $offer);
                 } else {
                     $offer->update([
                         'status' => Negotiation::STATUS_REJECTED,
