@@ -28,6 +28,19 @@
     {{-- Ikon Material Symbols Rounded (sama dengan Claude Design) --}}
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,300,0,0&display=block">
     @stack('styles')
+    {{--
+        Muat halaman lebih awal saat link di-hover/ditekan agar perpindahan terasa instan (Chromium).
+        Dikecualikan: logout, unduhan, chat (membuka chat menandai pesan terbaca), dan link [data-no-prefetch].
+    --}}
+    <script type="speculationrules">
+    {"prefetch":[{"where":{"and":[
+        {"href_matches":"/*"},
+        {"not":{"href_matches":"/logout"}},
+        {"not":{"href_matches":"/messages*"}},
+        {"not":{"href_matches":"/*/unduh*"}},
+        {"not":{"selector_matches":"[data-no-prefetch], [download], [target=_blank]"}}
+    ]},"eagerness":"moderate"}]}
+    </script>
 </head>
 <body>
 
