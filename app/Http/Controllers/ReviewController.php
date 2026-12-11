@@ -13,54 +13,129 @@ use Illuminate\Support\Facades\Gate;
  * ReviewController – PBI-16 Manajemen Review dan Rating (FR-22)
  * PIC: Aprilia
  *
- * Sesuai Claude Design "PBI-16 Ulasan":
- * p16-1 Ulasan Saya (pesanan menunggu ulasan + ulasan yang ditulis),
- * p16-2 modal beri/ubah ulasan, p16-3 Ulasan Diterima (rata-rata, sebaran bintang)
- * dan modal konfirmasi hapus. Rating 1–5 hanya untuk pesanan berstatus Selesai.
+ * P16-1 Ulasan Saya:
+ * - Pesanan yang menunggu ulasan.
+ * - Ulasan yang sudah ditulis.
+ *
+ * P16-2 Modal Beri/Ubah Ulasan:
+ * - Memberikan ulasan baru.
+ * - Mengubah ulasan yang sudah dibuat.
+ *
+ * P16-3 Ulasan Diterima:
+ * - Menampilkan rata-rata rating.
+ * - Menampilkan distribusi bintang.
+ *
+ * Rating 1–5 hanya untuk pesanan berstatus Selesai.
+ * Penghapusan ulasan menggunakan konfirmasi.
  */
 class ReviewController extends Controller
 {
-    public const TABS = ['saya' => 'Ulasan Saya', 'diterima' => 'Ulasan Diterima'];
+    public const TABS = [
+        'saya' => 'Ulasan Saya',
+        'diterima' => 'Ulasan Diterima',
+    ];
 
-    public function __construct(private NotificationService $notifier) {}
+    public function __construct(
+        private NotificationService $notifier
+    ) {}
 
+    /**
+     * P16-1 dan P16-3
+     * Menampilkan ulasan berdasarkan tab.
+     */
     public function index(Request $request)
     {
         $userId = $request->user()->id;
-        $tab    = array_key_exists($request->query('tab'), self::TABS) ? $request->query('tab') : 'saya';
-        $stars  = in_array((int) $request->query('bintang'), range(1, 5), true) ? (int) $request->query('bintang') : null;
 
-        $data = ['tab' => $tab, 'stars' => $stars];
+        $tab = array_key_exists(
+            $request->query('tab'),
+            self::TABS
+        ) ? $request->query('tab') : 'saya';
 
+        $stars = in_array(
+            (int) $request->query('bintang'),
+            range(1, 5),
+            true
+        ) ? (int) $request->query('bintang') : null;
+
+        $data = [
+            'tab' => $tab,
+            'stars' => $stars,
+        ];
+
+        // P16-1: Ulasan Saya
         if ($tab === 'saya') {
-            $data['pendingOrders'] = Order::with(['service:id,judul,provider_id', 'service.provider:id,name'])
+
+            // Pesanan selesai yang belum diberikan ulasan.
+            $data['pendingOrders'] = Order::with([
+                'service:id,judul,provider_id',
+                'service.provider:id,name'
+            ])
                 ->where('seeker_id', $userId)
                 ->where('status', Order::SELESAI)
                 ->doesntHave('review')
                 ->latest('updated_at')
                 ->get();
 
-            $data['reviews'] = Review::with(['order:id,service_id', 'order.service:id,judul', 'reviewedUser:id,name'])
+            // Daftar ulasan yang sudah dibuat user.
+            $data['reviews'] = Review::with([
+                'order:id,service_id',
+                'order.service:id,judul',
+                'reviewedUser:id,name'
+            ])
                 ->where('reviewer_id', $userId)
                 ->when($stars, fn ($q) => $q->where('rating', $stars))
                 ->latest()
                 ->paginate(9)
                 ->withQueryString();
-        } else {
-            $received = Review::visible()->where('reviewed_user_id', $userId);
 
-            $counts = (clone $received)->selectRaw('rating, count(*) as total')->groupBy('rating')->pluck('total', 'rating');
-            $data['ratingCounts']  = collect(range(5, 1))->mapWithKeys(fn ($r) => [$r => (int) ($counts[$r] ?? 0)]);
+        } else {
+
+            // P16-3: Ulasan Diterima
+            $received = Review::visible()
+                ->where('reviewed_user_id', $userId);
+
+            // Menghitung distribusi rating bintang.
+            $counts = (clone $received)
+                ->selectRaw('rating, count(*) as total')
+                ->groupBy('rating')
+                ->pluck('total', 'rating');
+
+            $data['ratingCounts'] = collect(range(5, 1))
+                ->mapWithKeys(fn ($r) => [
+                    $r => (int) ($counts[$r] ?? 0)
+                ]);
+
+            // Menghitung total ulasan.
             $data['receivedTotal'] = $data['ratingCounts']->sum();
-            $data['average']       = $data['receivedTotal']
-                ? round($data['ratingCounts']->map(fn ($n, $r) => $n * $r)->sum() / $data['receivedTotal'], 1)
+
+            // Menghitung rata-rata rating.
+            $data['average'] = $data['receivedTotal']
+                ? round(
+                    $data['ratingCounts']
+                        ->map(fn ($n, $r) => $n * $r)
+                        ->sum() / $data['receivedTotal'],
+                    1
+                )
                 : 0.0;
-            $data['completedOrders'] = Order::where('status', Order::SELESAI)
-                ->whereHas('service', fn ($q) => $q->where('provider_id', $userId))
+
+            // Menghitung pesanan selesai milik penyedia jasa.
+            $data['completedOrders'] = Order::where(
+                'status',
+                Order::SELESAI
+            )
+                ->whereHas('service', fn ($q) =>
+                    $q->where('provider_id', $userId)
+                )
                 ->count();
 
+            // Menampilkan daftar ulasan yang diterima.
             $data['reviews'] = (clone $received)
-                ->with(['reviewer:id,name', 'order:id,service_id', 'order.service:id,judul'])
+                ->with([
+                    'reviewer:id,name',
+                    'order:id,service_id',
+                    'order.service:id,judul'
+                ])
                 ->when($stars, fn ($q) => $q->where('rating', $stars))
                 ->latest()
                 ->paginate(9)
@@ -70,28 +145,38 @@ class ReviewController extends Controller
         return view('reviews.index', $data);
     }
 
+    /**
+     * P16-2
+     * Menyimpan ulasan baru.
+     */
     public function store(ReviewRequest $request)
     {
+        // Memastikan pesanan milik user dan sudah selesai.
         $order = Order::with('service:id,judul,provider_id')
             ->whereKey($request->validated('order_id'))
             ->where('seeker_id', $request->user()->id)
             ->where('status', Order::SELESAI)
             ->firstOrFail();
 
+        // Memastikan pesanan belum pernah diulas.
         if ($order->review()->exists()) {
-            return back()->with('error', 'Pesanan ini sudah kamu ulas. Ubah ulasan yang ada bila ingin memperbaruinya.');
+            return back()->with(
+                'error',
+                'Pesanan ini sudah kamu ulas. Ubah ulasan yang ada bila ingin memperbaruinya.'
+            );
         }
 
+        // Menyimpan ulasan.
         $review = Review::create([
-            'order_id'         => $order->id,
-            'reviewer_id'      => $request->user()->id,
+            'order_id' => $order->id,
+            'reviewer_id' => $request->user()->id,
             'reviewed_user_id' => $order->service->provider_id,
-            'rating'           => $request->validated('rating'),
-            'comment'          => $request->validated('comment'),
-            'status'           => Review::TAMPIL,
+            'rating' => $request->validated('rating'),
+            'comment' => $request->validated('comment'),
+            'status' => Review::TAMPIL,
         ]);
 
-        // PBI-17: beri tahu penyedia jasa bahwa ada ulasan baru.
+        // PBI-17: Mengirim notifikasi kepada penyedia jasa.
         $this->notifier->send(
             $review->reviewed_user_id,
             'review',
@@ -100,25 +185,43 @@ class ReviewController extends Controller
             ['review_id' => $review->id],
         );
 
-        return redirect()->route('reviews.index')->with('success', 'Ulasan berhasil dikirim');
+        return redirect()
+            ->route('reviews.index')
+            ->with('success', 'Ulasan berhasil dikirim');
     }
 
+    /**
+     * P16-2
+     * Memperbarui ulasan.
+     */
     public function update(ReviewRequest $request, Review $review)
     {
         Gate::authorize('update', $review);
 
-        $review->update($request->safe()->only(['rating', 'comment']));
+        $review->update(
+            $request->safe()->only([
+                'rating',
+                'comment'
+            ])
+        );
 
-        return redirect()->route('reviews.index', array_filter(['bintang' => $request->query('bintang')]))
+        return redirect()
+            ->route('reviews.index')
             ->with('success', 'Ulasan berhasil diperbarui');
     }
 
+    /**
+     * P16-3
+     * Menghapus ulasan.
+     */
     public function destroy(Review $review)
     {
         Gate::authorize('delete', $review);
 
         $review->delete();
 
-        return redirect()->route('reviews.index')->with('success', 'Ulasan berhasil dihapus');
+        return redirect()
+            ->route('reviews.index')
+            ->with('success', 'Ulasan berhasil dihapus');
     }
 }
