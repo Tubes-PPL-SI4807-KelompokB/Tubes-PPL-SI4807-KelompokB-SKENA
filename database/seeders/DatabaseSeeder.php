@@ -13,6 +13,7 @@ class DatabaseSeeder extends Seeder
      *   php artisan db:seed --class=ServiceRequestSeeder   (PBI-10)
      *   php artisan db:seed --class=OrderSeeder            (PBI-11)
      *   php artisan db:seed --class=PaymentSeeder          (PBI-13)
+     *   php artisan db:seed --class=NegotiationSeeder      (PBI-12, butuh pesanan berjalan yang belum dibayar)
      *   php artisan db:seed --class=ReviewSeeder           (PBI-16, butuh pesanan Selesai)
      */
     public function run(): void

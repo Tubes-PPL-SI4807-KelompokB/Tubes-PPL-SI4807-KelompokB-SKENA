@@ -88,7 +88,10 @@ Route::middleware('auth')->group(function () {
         ->name('requests.reject');
     Route::resource('orders', OrderController::class)->only(['index', 'show', 'update'])
         ->middlewareFor('update', 'verified.student');          // PBI-11
-    Route::resource('orders.negotiations', NegotiationController::class)->shallow();               // PBI-12
+    Route::get('negotiations', [NegotiationController::class, 'dashboard'])
+        ->name('negotiations.dashboard');                                                         // PBI-12
+    Route::resource('orders.negotiations', NegotiationController::class)->shallow()
+        ->middlewareFor(['create', 'store', 'edit', 'update', 'destroy'], 'verified.student');    // PBI-12
     Route::resource('payments', PaymentController::class)->only(['index', 'create', 'store', 'show', 'update', 'destroy'])
         ->middlewareFor(['create', 'store', 'update'], 'verified.student'); // PBI-13
     Route::resource('work-progress', WorkProgressController::class)->only(['index', 'show', 'update']); // PBI-14
