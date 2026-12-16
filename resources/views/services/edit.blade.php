@@ -24,6 +24,9 @@
                 <label class="block text-xs font-semibold text-slate-700 mb-1.5">Judul Jasa <span class="text-rose-500">*</span></label>
                 <input type="text" name="judul" value="{{ old('judul', $service->judul) }}" required
                        class="w-full text-sm bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                @error('judul')
+                    <p class="text-xs text-rose-600 mt-1">{{ $message }}</p>
+                @enderror
             </div>
 
             <!-- Kategori Jasa -->
@@ -37,6 +40,9 @@
                         </option>
                     @endforeach
                 </select>
+                @error('category_id')
+                    <p class="text-xs text-rose-600 mt-1">{{ $message }}</p>
+                @enderror
             </div>
 
             <!-- Deskripsi Jasa -->
@@ -44,6 +50,9 @@
                 <label class="block text-xs font-semibold text-slate-700 mb-1.5">Deskripsi Lengkap Jasa <span class="text-rose-500">*</span></label>
                 <textarea name="deskripsi" rows="4" required
                           class="w-full text-sm bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500">{{ old('deskripsi', $service->deskripsi) }}</textarea>
+                @error('deskripsi')
+                    <p class="text-xs text-rose-600 mt-1">{{ $message }}</p>
+                @enderror
             </div>
 
             <!-- Grid: Harga & Durasi -->
@@ -55,6 +64,9 @@
                         <input type="number" name="harga" value="{{ old('harga', (int)$service->harga) }}" required min="5000" step="1000"
                                class="w-full text-sm bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-3.5 py-2.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500">
                     </div>
+                    @error('harga')
+                        <p class="text-xs text-rose-600 mt-1">{{ $message }}</p>
+                    @enderror
                 </div>
 
                 <div>
@@ -64,6 +76,9 @@
                                class="w-full text-sm bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500">
                         <span class="absolute right-3.5 top-2.5 text-xs text-slate-400 font-medium">Hari</span>
                     </div>
+                    @error('durasi')
+                        <p class="text-xs text-rose-600 mt-1">{{ $message }}</p>
+                    @enderror
                 </div>
             </div>
 
@@ -80,6 +95,9 @@
                         <span>Nonaktif (Sembunyikan sementara)</span>
                     </label>
                 </div>
+                @error('status')
+                    <p class="text-xs text-rose-600 mt-1">{{ $message }}</p>
+                @enderror
             </div>
 
             <!-- Tombol Aksi -->
