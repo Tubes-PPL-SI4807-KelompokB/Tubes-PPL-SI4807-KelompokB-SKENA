@@ -1,142 +1,104 @@
 @extends('layouts.admin')
-@section('title', 'Dashboard Admin — SKENA')
 @section('page-title', 'Dashboard Admin')
-@section('page-subtitle', 'Statistik platform dan antrian verifikasi mahasiswa')
+
+{{-- TIM-D Dashboard Admin (FR-03) — persis Claude Design (td-1, td-2 kosong). --}}
+
+@section('page-head')
+    <form method="GET" action="{{ route('admin.users.index') }}" role="search"
+          class="h-11 w-full sm:w-[340px] px-5 rounded-full border border-border bg-white flex items-center gap-2.5 focus-within:border-primary">
+        <span class="msr text-on-surface-muted">search</span>
+        <label for="adminSearch" class="sr-only">Cari pengguna, jasa, atau pesanan</label>
+        <input id="adminSearch" type="search" name="search" placeholder="Cari pengguna, jasa, atau pesanan…"
+               class="flex-1 min-w-0 border-0 outline-none bg-transparent text-[15px] text-on-surface placeholder:text-on-surface-muted">
+    </form>
+    @include('admin._head', ['kicker' => 'RINGKASAN PLATFORM', 'title' => 'Dashboard Admin', 'desc' => 'Pantau pengguna, jasa, pesanan, dan laporan dalam satu tempat.'])
+@endsection
 
 @section('content')
+    @php
+        // Warna ikon & aksi per jenis aktivitas (DESIGN.md: tint biru, hijau sukses, kuning peringatan, abu netral).
+        $tones = [
+            'blue'  => ['ico' => 'bg-tint text-primary',                                'btn' => 'bg-surface text-on-surface hover:bg-tint'],
+            'green' => ['ico' => 'bg-success-container text-on-success-container',      'btn' => 'bg-surface text-on-surface hover:bg-tint'],
+            'amber' => ['ico' => 'bg-warning-container text-on-warning-container',      'btn' => 'bg-warning-container text-on-warning-container hover:brightness-95'],
+            'gray'  => ['ico' => 'bg-surface text-on-surface-variant border border-border', 'btn' => 'bg-surface text-on-surface hover:bg-tint'],
+        ];
+    @endphp
 
-{{-- Stats --}}
-<div class="grid grid-cols-2 lg:grid-cols-5 gap-4 mb-6">
-    <div class="bg-white rounded-2xl border border-gray-100 p-5 shadow-sm">
-        <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5">Total User</p>
-        <p class="text-3xl font-black" style="color:#3f749c">{{ $stats['total_users'] }}</p>
-        <p class="text-xs text-gray-400 mt-1">Terdaftar</p>
-    </div>
-    <div class="bg-white rounded-2xl border border-gray-100 p-5 shadow-sm">
-        <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5">Freelancer</p>
-        <p class="text-3xl font-black text-gray-900">{{ $stats['total_freelancers'] }}</p>
-        <p class="text-xs text-gray-400 mt-1">Mahasiswa</p>
-    </div>
-    <div class="bg-white rounded-2xl border border-gray-100 p-5 shadow-sm">
-        <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5">Klien</p>
-        <p class="text-3xl font-black text-gray-900">{{ $stats['total_clients'] }}</p>
-        <p class="text-xs text-gray-400 mt-1">Pemberi kerja</p>
-    </div>
-    <div class="bg-white rounded-2xl border border-gray-100 p-5 shadow-sm">
-        <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5">Terverifikasi</p>
-        <p class="text-3xl font-black text-green-600">{{ $stats['verified_students'] }}</p>
-        <p class="text-xs text-gray-400 mt-1">Mahasiswa aktif</p>
-    </div>
-    <div class="bg-white rounded-2xl border border-gray-100 p-5 shadow-sm relative overflow-hidden">
-        @if($stats['pending_verifications'] > 0)
-        <div class="absolute top-3 right-3 w-2 h-2 rounded-full" style="background:#EF4444"></div>
-        @endif
-        <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5">Antrean KTM</p>
-        <p class="text-3xl font-black" style="color:{{ $stats['pending_verifications'] > 0 ? '#EF4444' : '#6B7280' }}">{{ $stats['pending_verifications'] }}</p>
-        <p class="text-xs text-gray-400 mt-1">Menunggu review</p>
-    </div>
-</div>
-
-<div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-
-    {{-- Antrian Verifikasi Mahasiswa --}}
-    <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
-        <div class="flex items-center justify-between mb-5">
-            <div>
-                <h2 class="text-sm font-black text-gray-900">Antrian Verifikasi KTM</h2>
-                <p class="text-xs text-gray-400 mt-0.5">Mahasiswa menunggu persetujuan identitas</p>
-            </div>
-            @if($stats['pending_verifications'] > 0)
-            <span class="text-xs font-bold text-white px-2.5 py-1 rounded-full" style="background:#EF4444">
-                {{ $stats['pending_verifications'] }} pending
-            </span>
-            @endif
-        </div>
-
-        @forelse($pendingStudents as $student)
-        <div class="flex items-center gap-3 p-3 rounded-xl border border-gray-100 mb-3 hover:border-blue-200 transition-colors">
-            <img src="{{ $student->avatar_url }}" class="w-10 h-10 rounded-full object-cover shrink-0">
-            <div class="flex-1 min-w-0">
-                <p class="text-sm font-semibold text-gray-900 truncate">{{ $student->name }}</p>
-                <p class="text-xs text-gray-500">{{ $student->nim }} · {{ $student->university }}</p>
-                <p class="text-xs text-gray-400">{{ $student->major }}</p>
-            </div>
-            <div class="flex flex-col gap-1.5 shrink-0">
-                <form method="POST" action="{{ route('admin.users.verify', $student->id) }}">
-                    @csrf
-                    <input type="hidden" name="status" value="verified">
-                    <input type="hidden" name="notes" value="KTM valid, identitas mahasiswa terverifikasi.">
-                    <button type="submit"
-                            class="text-xs font-bold text-white px-3 py-1 rounded-lg transition-all hover:opacity-90"
-                            style="background:#3f749c">
-                        Setujui
-                    </button>
-                </form>
-                <form method="POST" action="{{ route('admin.users.verify', $student->id) }}">
-                    @csrf
-                    <input type="hidden" name="status" value="rejected">
-                    <input type="hidden" name="notes" value="Dokumen KTM tidak valid atau buram, mohon upload ulang.">
-                    <button type="submit"
-                            class="text-xs font-bold px-3 py-1 rounded-lg border border-red-300 transition-all hover:bg-red-50"
-                            style="color:#EF4444">
-                        Tolak
-                    </button>
-                </form>
-            </div>
-        </div>
-        @empty
-        <div class="text-center py-8">
-            <div class="w-12 h-12 mx-auto mb-3 rounded-full flex items-center justify-center bg-green-50">
-                <svg class="w-6 h-6 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-            </div>
-            <p class="text-sm font-semibold text-gray-600">Semua antrean selesai!</p>
-            <p class="text-xs text-gray-400 mt-1">Tidak ada mahasiswa yang menunggu verifikasi.</p>
-        </div>
-        @endforelse
-
-        @if($pendingStudents->count() > 0)
-        <a href="{{ route('admin.users.index') }}?verification=pending"
-           class="block text-center text-xs font-semibold mt-3 py-2.5 rounded-xl border border-gray-200 text-gray-600 hover:border-blue-300 hover:text-brand-blue transition-colors">
-            Lihat Semua Antrian →
-        </a>
-        @endif
-    </div>
-
-    {{-- Pengguna Baru --}}
-    <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
-        <div class="flex items-center justify-between mb-5">
-            <div>
-                <h2 class="text-sm font-black text-gray-900">Pengguna Terbaru</h2>
-                <p class="text-xs text-gray-400 mt-0.5">5 pendaftaran akun terkini</p>
-            </div>
-            <a href="{{ route('admin.users.index') }}"
-               class="text-xs font-semibold hover:underline" style="color:#3f749c">Semua Pengguna →</a>
-        </div>
-
-        @forelse($recentUsers as $user)
-        <div class="flex items-center gap-3 p-3 rounded-xl hover:bg-gray-50 transition-colors">
-            <img src="{{ $user->avatar_url }}" class="w-9 h-9 rounded-full object-cover shrink-0">
-            <div class="flex-1 min-w-0">
-                <div class="flex items-center gap-2 flex-wrap">
-                    <p class="text-sm font-semibold text-gray-900 truncate">{{ $user->name }}</p>
-                    @if($user->isVerifiedStudent())
-                        <svg class="w-3.5 h-3.5 shrink-0" style="color:#3f749c" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
-                    @endif
+    {{-- Kartu metrik --}}
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3">
+        @foreach($stats as $s)
+            @php $alert = $s['alert'] ?? false; @endphp
+            <div class="rounded-3xl p-4 sm:p-5 flex flex-col min-w-0 shadow-card border {{ $alert ? 'bg-[#FFFBF2] border-[#FCE3B0]' : 'bg-white border-border' }}">
+                <div class="flex justify-between items-center gap-2">
+                    <span class="text-[11px] leading-[1.3] font-bold tracking-[0.04em] uppercase whitespace-nowrap {{ $alert ? 'text-on-warning-container' : 'text-on-surface-muted' }}">{{ $s['label'] }}</span>
+                    <span class="w-9 h-9 flex-none rounded-full grid place-items-center {{ $alert ? 'bg-warning-container text-on-warning-container' : 'bg-tint-strong text-primary' }}" aria-hidden="true">
+                        <span class="msr" style="font-size:20px">{{ $s['icon'] }}</span>
+                    </span>
                 </div>
-                <p class="text-xs text-gray-500 truncate">{{ $user->email }}</p>
+                <div class="mt-4 font-bold tracking-[-0.02em] leading-[1.1] {{ ($s['money'] ?? false) ? 'text-[24px] py-1.5' : 'text-[38px]' }} break-words">{{ $s['value'] }}</div>
+                <div class="mt-4 pt-3.5 border-t border-border text-[13px] leading-[1.4] flex items-center gap-1.5
+                    {{ $alert ? 'text-on-warning-container font-semibold' : (($s['trend'] ?? false) ? 'text-success font-semibold' : 'text-on-surface-muted') }}">
+                    @if($alert)
+                        <span class="w-2 h-2 rounded-full bg-warning flex-none" aria-hidden="true"></span>
+                    @elseif($s['trend'] ?? false)
+                        <span class="msr flex-none" style="font-size:16px" aria-hidden="true">trending_up</span>
+                    @endif
+                    <span class="truncate">{{ $s['note'] }}</span>
+                </div>
             </div>
-            <div class="flex flex-col items-end gap-1 shrink-0">
-                <span class="text-xs font-semibold px-2 py-0.5 rounded-full
-                    {{ $user->isAdmin() ? 'bg-purple-100 text-purple-700' : ($user->isFreelancer() ? 'bg-blue-100 text-blue-700' : 'bg-orange-100 text-orange-700') }}">
-                    {{ $user->role?->display_name ?? 'Unknown' }}
-                </span>
-                <span class="text-xs text-gray-400">{{ $user->created_at->diffForHumans() }}</span>
-            </div>
-        </div>
-        @empty
-        <p class="text-sm text-gray-400 text-center py-8">Belum ada pengguna terdaftar.</p>
-        @endforelse
+        @endforeach
     </div>
-</div>
 
+    {{-- Log audit sistem --}}
+    <section class="mt-10 bg-white border border-border rounded-3xl shadow-card p-6 sm:p-8" aria-labelledby="auditTitle">
+        <div class="flex flex-wrap justify-between items-end gap-3 pb-5 border-b border-border">
+            <div>
+                <div class="text-[11px] leading-[1.2] font-bold tracking-[0.06em] text-primary">LOG AUDIT SISTEM</div>
+                <h2 id="auditTitle" class="mt-1.5 text-[18px] leading-[1.3] font-bold">Aktivitas Terbaru</h2>
+            </div>
+            <span class="text-[12px] text-on-surface-muted flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-success" aria-hidden="true"></span>
+                Diperbarui pukul {{ now('Asia/Jakarta')->format('H.i') }} WIB
+            </span>
+        </div>
+
+        @if($activities->isEmpty())
+            <div class="py-14 flex flex-col items-center text-center gap-2.5">
+                <span class="w-16 h-16 rounded-full bg-tint text-primary grid place-items-center"><span class="msr" style="font-size:30px">inbox</span></span>
+                <div class="mt-2 text-[18px] leading-[1.3] font-semibold">Belum ada aktivitas</div>
+                <p class="max-w-[380px] text-[15px] leading-normal text-on-surface-muted">Pendaftaran mahasiswa, jasa baru, pesanan selesai, laporan, dan aksi admin akan muncul di sini.</p>
+            </div>
+        @else
+            <ul>
+                @foreach($activities as $a)
+                    @php $t = $tones[$a['tone']]; @endphp
+                    <li class="flex flex-wrap sm:flex-nowrap items-center gap-x-4 gap-y-3 py-5 border-b border-border">
+                        <span class="w-10 h-10 flex-none rounded-full grid place-items-center {{ $t['ico'] }}" aria-hidden="true">
+                            <span class="msr" style="font-size:19px">{{ $a['icon'] }}</span>
+                        </span>
+                        <div class="flex-1 min-w-0">
+                            <div class="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[14px] leading-[1.35]">
+                                <b class="font-bold">{{ $a['title'] }}</b>
+                                <span class="text-[12px] text-on-surface-muted">• {{ $a['time'] }}</span>
+                                @if($a['badge'])
+                                    <span class="ml-1 h-[22px] px-2.5 rounded-full bg-warning-container text-on-warning-container text-[11px] font-bold inline-flex items-center gap-1.5">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-warning" aria-hidden="true"></span>{{ $a['badge'] }}
+                                    </span>
+                                @endif
+                            </div>
+                            <p class="mt-1 text-[13px] leading-[1.5] text-on-surface-variant break-words">{{ $a['desc'] }}</p>
+                        </div>
+                        <a href="{{ $a['url'] }}" class="ml-14 sm:ml-0 h-10 px-5 rounded-full text-[13px] font-semibold inline-flex items-center flex-none transition {{ $t['btn'] }}">{{ $a['action'] }}</a>
+                    </li>
+                @endforeach
+            </ul>
+            <div class="pt-5 flex flex-wrap justify-between items-center gap-3">
+                <span class="text-[12px] text-on-surface-muted">Menampilkan {{ $activities->count() }} dari {{ number_format($activityTotal, 0, ',', '.') }} entri aktivitas terkini</span>
+                <a href="{{ route('admin.logs.index') }}" class="text-[13px] font-bold text-primary hover:text-primary-hover inline-flex items-center gap-1">
+                    Lihat Semua Catatan Audit <span class="msr" style="font-size:18px" aria-hidden="true">arrow_forward</span>
+                </a>
+            </div>
+        @endif
+    </section>
 @endsection

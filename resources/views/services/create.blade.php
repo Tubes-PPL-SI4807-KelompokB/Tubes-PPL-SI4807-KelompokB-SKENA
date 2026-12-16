@@ -1,4 +1,5 @@
 @extends('layouts.app')
+@section('title', 'Tambah Jasa — SKENA')
 
 @section('title', 'Buat Jasa Baru - SKENA')
 

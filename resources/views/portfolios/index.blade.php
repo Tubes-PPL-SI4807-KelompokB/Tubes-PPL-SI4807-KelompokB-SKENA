@@ -1,4 +1,5 @@
 @extends('layouts.app')
+@section('title', 'Portofolio — SKENA')
 
 @section('title', 'Kelola Portfolio - SKENA')
 

@@ -37,3 +37,10 @@ yarn-error.log
 *.sln
 *.sw?
 .DS_Store
+# Vite build
+/public/build/
+/public/hot/.phpunit.result.cache
+
+# Laravel Dusk
+.env.dusk.local
+/database/dusk.sqlite

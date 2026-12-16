@@ -96,3 +96,23 @@
 
 </div>
 @endsection
+
+@push('scripts')
+<script>
+    document.addEventListener('alpine:init', () => {
+        Alpine.data('categoryAdmin', (reopen) => ({
+            drawer: false,
+            del: null,
+            form: {},
+            init() { if (reopen) this.open(reopen); },
+            open(c) {
+                c = c || {};
+                this.form = { id: c.id || '', name: c.name || '', orig: c.name || '', desc: c.desc || '', update: c.update || null };
+                this.drawer = true;
+                this.$nextTick(() => setTimeout(() => this.$refs.first && this.$refs.first.focus(), 60));
+            },
+            closeAll() { this.drawer = false; this.del = null; },
+        }));
+    });
+</script>
+@endpush

@@ -17,6 +17,9 @@ return new class extends Migration {
             $table->unsignedInteger('durasi')->comment('Estimasi lama pengerjaan dalam hari');
             $table->enum('status', ['aktif', 'nonaktif'])->default('aktif');
             $table->timestamps();
+
+            $table->index(['provider_id', 'status']);
+            $table->index(['category_id', 'status']);
         });
     }
 

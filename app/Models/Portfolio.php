@@ -13,6 +13,11 @@ class Portfolio extends Model
 {
     use HasFactory;
 
+    public const TAMPIL        = 'tampil';
+    public const DISEMBUNYIKAN = 'disembunyikan';
+
+    public const FILTERS = ['semua' => 'Semua', self::TAMPIL => 'Tampil', self::DISEMBUNYIKAN => 'Disembunyikan'];
+
     protected $table = 'portfolios';
 
     protected $fillable = [

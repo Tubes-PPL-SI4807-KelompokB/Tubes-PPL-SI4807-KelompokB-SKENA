@@ -16,6 +16,8 @@ return new class extends Migration {
             $table->string('berkas_tautan', 500)->nullable();
             $table->boolean('status_tampil')->default(true);
             $table->timestamps();
+
+            $table->index(['service_id', 'status']);
         });
     }
 

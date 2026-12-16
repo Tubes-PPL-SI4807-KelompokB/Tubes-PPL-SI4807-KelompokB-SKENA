@@ -2,8 +2,9 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Message extends Model
 {
@@ -12,8 +13,46 @@ class Message extends Model
     protected $table = 'messages';
 
     protected $fillable = [
-        // TODO: definisikan kolom yang dapat diisi
+        'order_id',
+        'sender_id',
+        'message',
+        'attachment_path',
+        'read_at',
+        'edited_at',
+        'deleted_at',
     ];
 
-    // TODO: tambahkan relasi Eloquent sesuai ERD
+    protected function casts(): array
+    {
+        return [
+            'read_at'    => 'datetime',
+            'edited_at'  => 'datetime',
+            'deleted_at' => 'datetime',
+        ];
+    }
+
+    public function order(): BelongsTo
+    {
+        return $this->belongsTo(Order::class, 'order_id');
+    }
+
+    public function sender(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'sender_id');
+    }
+
+    public function isEdited(): bool
+    {
+        return $this->edited_at !== null && $this->deleted_at === null;
+    }
+
+    public function isDeleted(): bool
+    {
+        return $this->deleted_at !== null;
+    }
+
+    public function displayText(): string
+    {
+        return $this->isDeleted() ? 'Pesan dihapus' : (string) $this->message;
+    }
 }
