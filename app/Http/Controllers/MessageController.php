@@ -7,7 +7,6 @@ use App\Models\Message;
 use App\Models\Order;
 use App\Services\NotificationService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
 
 class MessageController extends Controller
 {
@@ -85,7 +84,7 @@ class MessageController extends Controller
                 (int) $recipientId,
                 'message',
                 'Pesan Baru',
-                "{$user->name} mengirim pesan pada pesanan {$order->code}: " . Str::limit($msg->message, 80),
+                "{$user->name} mengirim pesan baru pada pesanan {$order->code}.",
                 ['order_id' => $order->id, 'message_id' => $msg->id]
             );
         }
@@ -99,7 +98,7 @@ class MessageController extends Controller
         $message = Message::with('order')->findOrFail($id);
 
         abort_if(
-            !$user->isAdmin() && (int) $message->sender_id !== (int) $user->id,
+            (int) $message->sender_id !== (int) $user->id,
             403,
             'Anda hanya dapat mengubah pesan milik sendiri.'
         );
@@ -128,13 +127,12 @@ class MessageController extends Controller
         $message = Message::with('order')->findOrFail($id);
 
         abort_if(
-            !$user->isAdmin() && (int) $message->sender_id !== (int) $user->id,
+            (int) $message->sender_id !== (int) $user->id,
             403,
             'Anda hanya dapat menghapus pesan milik sendiri.'
         );
 
         $message->update([
-            'message'    => 'Pesan dihapus',
             'deleted_at' => now(),
         ]);
 

@@ -170,8 +170,9 @@ class MessageTest extends TestCase
             ->assertRedirect(route('messages.index', ['order_id' => $this->order->id]));
 
         $deleted = $msg->fresh();
-        $this->assertSame('Pesan dihapus', $deleted->message);
+        $this->assertSame('Pesan yang akan dihapus.', $deleted->message);
         $this->assertNotNull($deleted->deleted_at);
+        $this->assertSame('Pesan dihapus', $deleted->displayText());
     }
 
     #[Test]

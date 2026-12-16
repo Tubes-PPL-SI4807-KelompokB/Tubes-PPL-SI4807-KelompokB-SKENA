@@ -93,8 +93,9 @@
 
         <div class="lg:col-span-8 flex flex-col min-h-0"
              x-data="{
-                editId: null,
-                editText: '',
+                baseUrl: @js(url('messages')),
+                editId: @js(old('editing_message_id') ? (int) old('editing_message_id') : null),
+                editText: @js(old('message', '')),
                 startEdit(id, text) {
                     this.editId = id;
                     this.editText = text;
@@ -219,12 +220,13 @@
                 </div>
 
                 <form method="POST"
-                      :action="editId ? '/messages/' + editId : '{{ route('messages.store') }}'"
+                      :action="editId ? baseUrl + '/' + editId : '{{ route('messages.store') }}'"
                       class="px-6 py-4 border-t border-border bg-white flex flex-col gap-2.5">
                     @csrf
                     <template x-if="editId">
                         <input type="hidden" name="_method" value="PATCH">
                     </template>
+                    <input type="hidden" name="editing_message_id" :value="editId ?? ''">
                     <input type="hidden" name="order_id" value="{{ $activeOrder->id }}">
 
                     <div x-show="editId" x-cloak class="flex items-center gap-2.5 px-3.5 py-2 rounded-[14px] bg-tint font-semibold text-[13px] text-primary-hover">
@@ -299,8 +301,10 @@
         chatThread.scrollTop = chatThread.scrollHeight;
     }
 
+    const messagesBaseUrl = @js(url('messages'));
+
     function openDeleteMessageModal(messageId) {
-        document.getElementById('deleteMessageForm').action = '/messages/' + messageId;
+        document.getElementById('deleteMessageForm').action = messagesBaseUrl + '/' + messageId;
         document.getElementById('deleteMessageModal').classList.remove('hidden');
     }
 
