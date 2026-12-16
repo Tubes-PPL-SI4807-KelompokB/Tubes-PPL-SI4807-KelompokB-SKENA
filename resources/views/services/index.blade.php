@@ -1,133 +1,225 @@
 @extends('layouts.app')
 @section('title', 'Jasa Saya — SKENA')
 
-{{--
-    PBI-04 Manajemen Jasa — persis Claude Design "PBI-04 Jasa":
-    p04-1 daftar jasa saya (cari, filter status, switch aktif), p04-3 modal hapus + keadaan kosong.
-    Form tambah/ubah (p04-2) ada di services/create & services/edit.
---}}
-
-@php
-    $filters = \App\Http\Controllers\ServiceController::FILTERS;
-    $kicker  = 'text-[11px] leading-[1.2] font-bold tracking-[0.06em] text-primary';
-    $ibtn    = 'w-9 h-9 rounded-full border border-border bg-white grid place-items-center';
-@endphp
+@section('title', 'Kelola Jasa Saya - SKENA')
 
 @section('content')
-<div x-data="{ del: null }" @keydown.escape.window="del = null">
+<div class="flex flex-col lg:flex-row gap-6">
 
-    {{-- Toolbar: cari, filter, tambah --}}
-    <div class="flex flex-wrap items-center gap-2.5">
-        <form method="GET" action="{{ route('services.index') }}" role="search"
-              class="h-11 w-full md:w-80 px-5 rounded-full border border-border bg-white flex items-center gap-2.5 focus-within:border-primary">
-            <span class="msr text-on-surface-muted">search</span>
-            <label for="serviceSearch" class="sr-only">Cari jasa saya</label>
-            <input id="serviceSearch" type="search" name="q" value="{{ $search }}" placeholder="Cari jasa saya…"
-                   class="flex-1 min-w-0 border-0 outline-none bg-transparent text-[15px] text-on-surface placeholder:text-on-surface-muted">
-            @if($filter !== 'semua')<input type="hidden" name="status" value="{{ $filter }}">@endif
-        </form>
-        <nav class="flex gap-2 md:ml-auto max-w-full overflow-x-auto" aria-label="Filter status jasa">
-            @foreach($filters as $key => $label)
-                <a href="{{ route('services.index', array_filter(['status' => $key === 'semua' ? null : $key, 'q' => $search ?: null])) }}"
-                   class="h-11 px-5 rounded-full border text-[14px] font-semibold whitespace-nowrap flex items-center {{ $filter === $key ? 'bg-primary border-primary text-white' : 'bg-white border-border text-on-surface-muted hover:text-on-surface' }}"
-                   @if($filter === $key) aria-current="page" @endif>{{ $label }}</a>
-            @endforeach
-        </nav>
-        <a href="{{ route('services.create') }}"
-           class="h-11 px-[22px] w-full md:w-auto justify-center rounded-full bg-primary hover:bg-primary-hover text-white flex items-center gap-1.5 text-[14px] font-semibold whitespace-nowrap">
-            <span class="msr">add</span>Tambah Jasa
+    <!-- Sidebar Navigasi Profil Mahasiswa (Sesuai Mockup Gambar 4.5.5 - 4.5.7) -->
+    <aside class="w-full lg:w-56 flex-shrink-0">
+        <div class="bg-white rounded-2xl border border-slate-200 p-3 shadow-sm space-y-1">
+            <a href="{{ Route::has('profile.index') ? route('profile.index') : '#' }}" class="flex items-center px-4 py-2.5 text-sm font-medium text-slate-600 rounded-xl hover:bg-slate-50 transition">
+                Profil
+            </a>
+            <a href="{{ Route::has('skills.index') ? route('skills.index') : '#' }}" class="flex items-center px-4 py-2.5 text-sm font-medium text-slate-600 rounded-xl hover:bg-slate-50 transition">
+                Skill
+            </a>
+            <a href="{{ route('services.index') }}" class="flex items-center px-4 py-2.5 text-sm font-semibold text-blue-600 bg-blue-50 rounded-xl transition">
+                Jasa saya
+            </a>
+            <a href="{{ route('portfolios.index') }}" class="flex items-center px-4 py-2.5 text-sm font-medium text-slate-600 rounded-xl hover:bg-slate-50 transition">
+                Portfolio
+            </a>
+            <a href="{{ Route::has('orders.index') ? route('orders.index') : '#' }}" class="flex items-center px-4 py-2.5 text-sm font-medium text-slate-600 rounded-xl hover:bg-slate-50 transition">
+                Pesanan masuk
+            </a>
+        </div>
+    </aside>
+
+    <!-- Main Content Area: Kelola Jasa -->
+    <div class="flex-1 space-y-6">
+
+    <!-- Header & Action -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+            <h1 class="text-2xl font-bold text-slate-900 tracking-tight">Kelola Jasa Saya</h1>
+            <p class="text-sm text-slate-500 mt-1">
+                PBI-04: Buat, ubah, hapus, dan aktifkan/nonaktifkan jasa keterampilan yang kamu tawarkan ke sesama mahasiswa.
+            </p>
+        </div>
+        <a href="{{ route('services.create') }}" class="inline-flex items-center gap-2 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-xl shadow-sm transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" /></svg>
+            Buat Jasa Baru
         </a>
     </div>
 
-    {{-- Judul --}}
-    <div class="pt-10 pb-8">
-        <div class="{{ $kicker }}">JASA SAYA</div>
-        <div class="flex flex-wrap items-center gap-x-3.5 gap-y-2 mt-2.5">
-            <h1 class="m-0 text-[26px] sm:text-[32px] leading-[1.15] tracking-[-0.02em] font-bold">Jasa Saya</h1>
+    <!-- Quick Stats Bar -->
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
+            <div>
+                <p class="text-xs font-medium text-slate-500">Total Jasa Terdaftar</p>
+                <p class="text-2xl font-bold text-slate-900 mt-1">{{ $totalServices }}</p>
+            </div>
+            <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center font-bold">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" /></svg>
+            </div>
         </div>
-        <p class="mt-2.5 text-[15px] leading-normal text-on-surface-muted">{{ $total }} jasa · {{ $active }} aktif, {{ $total - $active }} nonaktif.</p>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
+            <div>
+                <p class="text-xs font-medium text-slate-500">Jasa Aktif (Tampil di Katalog)</p>
+                <p class="text-2xl font-bold text-emerald-600 mt-1">{{ $activeServices }}</p>
+            </div>
+            <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+            </div>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
+            <div>
+                <p class="text-xs font-medium text-slate-500">Jasa Nonaktif (Ditutup Sementara)</p>
+                <p class="text-2xl font-bold text-slate-500 mt-1">{{ $inactiveServices }}</p>
+            </div>
+            <div class="w-10 h-10 rounded-xl bg-slate-100 text-slate-500 flex items-center justify-center font-bold">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+            </div>
+        </div>
     </div>
 
-    @if($services->isEmpty())
-        {{-- p04-3: keadaan kosong --}}
-        <div class="min-h-[420px] rounded-3xl bg-white border border-border flex flex-col items-center justify-center text-center gap-2.5 p-8">
-            <span class="w-16 h-16 rounded-full bg-tint text-primary grid place-items-center"><span class="msr" style="font-size:30px">{{ $total ? 'search_off' : 'storefront' }}</span></span>
-            @if($total)
-                <div class="mt-2 text-[18px] leading-[1.3] font-semibold">Tidak ada jasa yang cocok</div>
-                <p class="max-w-[300px] text-[14px] leading-normal text-on-surface-muted">Coba kata kunci lain atau tampilkan semua status jasa.</p>
-                <a href="{{ route('services.index') }}" class="h-11 px-[22px] mt-2.5 rounded-full border border-border bg-white text-on-surface flex items-center text-[14px] font-semibold">Tampilkan Semua Jasa</a>
-            @else
-                <div class="mt-2 text-[18px] leading-[1.3] font-semibold">Kamu belum punya jasa</div>
-                <p class="max-w-[280px] text-[14px] leading-normal text-on-surface-muted">Jasa yang kamu tawarkan akan tampil di sini dan bisa ditemukan mahasiswa lain.</p>
-                <a href="{{ route('services.create') }}" class="h-11 px-[22px] mt-2.5 rounded-full bg-primary hover:bg-primary-hover text-white flex items-center gap-1.5 text-[14px] font-semibold"><span class="msr">add</span>Tambah Jasa</a>
-            @endif
+    <!-- Filters & Search Toolbar -->
+    <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+        <form action="{{ route('services.index') }}" method="GET" class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div class="flex-1 flex flex-wrap items-center gap-3">
+                <!-- Search input -->
+                <div class="relative flex-1 min-w-[200px]">
+                    <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
+                    <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari judul atau deskripsi jasa..." 
+                           class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl pl-9 pr-3 py-2.5 text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+
+                <!-- Category dropdown -->
+                <select name="category_id" class="text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <option value="">Semua Kategori</option>
+                    @foreach ($categories as $cat)
+                        <option value="{{ $cat->category_id }}" {{ request('category_id') == $cat->category_id ? 'selected' : '' }}>
+                            {{ $cat->nama_kategori }}
+                        </option>
+                    @endforeach
+                </select>
+
+                <!-- Status filter pills -->
+                <select name="status" class="text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <option value="">Semua Status</option>
+                    <option value="aktif" {{ request('status') === 'aktif' ? 'selected' : '' }}>Aktif</option>
+                    <option value="nonaktif" {{ request('status') === 'nonaktif' ? 'selected' : '' }}>Nonaktif</option>
+                </select>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <button type="submit" class="px-4 py-2 bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold rounded-xl transition">
+                    Terapkan Filter
+                </button>
+                @if (request()->hasAny(['search', 'category_id', 'status']))
+                    <a href="{{ route('services.index') }}" class="px-3 py-2 text-xs font-medium text-slate-500 hover:text-slate-800 rounded-xl hover:bg-slate-100">
+                        Reset
+                    </a>
+                @endif
+            </div>
+        </form>
+    </div>
+
+    <!-- Services Grid -->
+    @if ($services->isEmpty())
+        <div class="bg-white rounded-2xl border border-dashed border-slate-300 p-12 text-center">
+            <div class="w-12 h-12 rounded-full bg-blue-50 text-blue-500 flex items-center justify-center mx-auto mb-3">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" /></svg>
+            </div>
+            <h3 class="font-semibold text-slate-800 text-base">Belum ada jasa yang ditemukan</h3>
+            <p class="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
+                Silakan buat jasa baru untuk mulai menawarkan keterampilanmu kepada mahasiswa lain di kampus.
+            </p>
+            <a href="{{ route('services.create') }}" class="inline-flex items-center gap-2 mt-4 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-xl shadow-sm transition">
+                + Buat Jasa Pertama
+            </a>
         </div>
     @else
-        {{-- p04-1: kartu jasa --}}
-        <ul class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-[18px]" role="list">
-            @foreach($services as $s)
-                @php($on = $s->status === 'aktif')
-                <li class="bg-white border border-border rounded-3xl p-3 shadow-card transition duration-[250ms] ease-out hover:-translate-y-[3px] hover:shadow-card-hover flex flex-col {{ $on ? '' : 'opacity-[.72]' }}">
-                    <div class="relative h-[170px] rounded-[18px] grid place-items-center text-primary"
-                         style="background:repeating-linear-gradient(135deg,#E3ECF4 0 8px,#EDF3F8 8px 16px)">
-                        <span class="msr" style="font-size:40px" aria-hidden="true">{{ $s->category?->icon ?? 'storefront' }}</span>
-                        @unless($on)<span class="absolute top-3 left-3 h-[26px] px-3 rounded-full bg-white text-on-surface-muted text-[11px] leading-[26px] font-bold tracking-[0.06em]">NONAKTIF</span>@endunless
-                    </div>
-                    <div class="pt-3.5 px-1.5 pb-1 flex flex-col gap-2.5 flex-1">
-                        <div class="flex justify-between items-center gap-2">
-                            <span class="h-6 px-2.5 rounded-full bg-tint text-[#346284] text-[13px] leading-6 truncate">{{ $s->category?->nama_kategori ?? 'Tanpa kategori' }}</span>
-                            <span class="flex items-center gap-1 text-[13px] text-on-surface-muted whitespace-nowrap"><span class="msr" style="font-size:16px">schedule</span>{{ $s->durasi_label }}</span>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            @foreach ($services as $service)
+                <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col justify-between hover:border-slate-300 transition">
+                    <div>
+                        <!-- Header Card: Category & Status Badge -->
+                        <div class="flex items-center justify-between gap-2 mb-3">
+                            <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-600 border border-blue-100">
+                                {{ $service->category?->nama_kategori ?? 'Umum' }}
+                            </span>
+
+                            @if ($service->status === 'aktif')
+                                <span class="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-100">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                                    Aktif
+                                </span>
+                            @else
+                                <span class="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
+                                    Nonaktif
+                                </span>
+                            @endif
                         </div>
-                        <h2 class="text-[17px] leading-[1.3] font-semibold min-h-[44px] line-clamp-2">{{ $s->judul }}</h2>
-                        <div class="text-[18px] leading-none font-bold">{{ $s->harga_label }}</div>
-                        <div class="mt-auto flex items-center justify-between pt-3 border-t border-border">
-                            <form method="POST" action="{{ route('services.status', $s) }}" class="flex items-center gap-2">
-                                @csrf @method('PATCH')
-                                <button type="submit" class="switch" role="switch" aria-checked="{{ $on ? 'true' : 'false' }}" aria-label="Status jasa {{ $s->judul }}"></button>
-                                <span class="text-[13px] font-semibold text-on-surface-variant">{{ $on ? 'Aktif' : 'Nonaktif' }}</span>
-                            </form>
-                            <div class="flex gap-1.5">
-                                <a href="{{ route('services.edit', $s) }}" class="{{ $ibtn }} text-on-surface hover:border-secondary" aria-label="Ubah {{ $s->judul }}"><span class="msr" style="font-size:18px">edit</span></a>
-                                <button type="button" class="{{ $ibtn }} text-[#B91C1C] hover:bg-error-container" aria-label="Hapus {{ $s->judul }}"
-                                        @click="del = @js(['name' => $s->judul, 'url' => route('services.destroy', $s), 'used' => (bool) $s->has_transactions])"><span class="msr" style="font-size:18px">delete</span></button>
+
+                        <!-- Service Title -->
+                        <h3 class="text-base font-bold text-slate-900 leading-snug line-clamp-1">
+                            {{ $service->judul }}
+                        </h3>
+
+                        <!-- Description -->
+                        <p class="text-xs text-slate-500 mt-2 line-clamp-2">
+                            {{ $service->deskripsi }}
+                        </p>
+
+                        <!-- Key Specs: Price & Duration -->
+                        <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
+                            <div>
+                                <span class="text-[10px] text-slate-400 block font-medium">Harga Jasa</span>
+                                <span class="font-bold text-sm text-blue-600">{{ $service->formatted_harga }}</span>
+                            </div>
+                            <div class="text-right">
+                                <span class="text-[10px] text-slate-400 block font-medium">Durasi Pengerjaan</span>
+                                <span class="font-semibold text-slate-700">{{ $service->durasi }} hari</span>
                             </div>
                         </div>
-                    </div>
-                </li>
-            @endforeach
-        </ul>
 
-        @if($services->hasPages())
-            <nav class="flex flex-wrap justify-between items-center gap-3 mt-8 text-[13px] text-on-surface-muted" aria-label="Halaman">
-                <span>Menampilkan {{ $services->count() }} dari {{ $services->total() }} jasa</span>
-                <div class="flex gap-1.5">
-                    @foreach(range(1, $services->lastPage()) as $p)
-                        @if($p === $services->currentPage())
-                            <span class="w-11 h-11 rounded-full bg-primary text-white grid place-items-center font-semibold" aria-current="page">{{ $p }}</span>
-                        @else
-                            <a href="{{ $services->url($p) }}" class="w-11 h-11 rounded-full border border-border bg-white grid place-items-center hover:border-secondary">{{ $p }}</a>
-                        @endif
-                    @endforeach
+                        <!-- Associated Portfolios Count -->
+                        <div class="mt-2.5 flex items-center gap-1.5 text-[11px] text-slate-400">
+                            <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
+                            <span>{{ $service->portfolios->count() }} karya tertaut di portofolio</span>
+                        </div>
+                    </div>
+
+                    <!-- Bottom Action Buttons -->
+                    <div class="mt-5 pt-3 border-t border-slate-100 flex items-center justify-between gap-2 text-xs">
+                        <!-- Toggle Status Button (Operasi 'aktifkan()') -->
+                        <form action="{{ route('services.toggle-status', $service) }}" method="POST">
+                            @csrf
+                            @method('PATCH')
+                            <button type="submit" class="px-2.5 py-1.5 rounded-lg border text-[11px] font-semibold transition {{ $service->status === 'aktif' ? 'border-amber-200 text-amber-700 hover:bg-amber-50' : 'border-emerald-200 text-emerald-700 hover:bg-emerald-50' }}">
+                                {{ $service->status === 'aktif' ? 'Nonaktifkan' : 'Aktifkan' }}
+                            </button>
+                        </form>
+
+                        <div class="flex items-center gap-2">
+                            <a href="{{ route('services.show', $service) }}" class="text-slate-600 hover:text-slate-900 font-medium px-2 py-1 rounded hover:bg-slate-100">
+                                Detail
+                            </a>
+                            <a href="{{ route('services.edit', $service) }}" class="text-blue-600 hover:text-blue-800 font-medium px-2 py-1 rounded hover:bg-blue-50">
+                                Edit
+                            </a>
+                            <form action="{{ route('services.destroy', $service) }}" method="POST" onsubmit="return confirm('Apakah kamu yakin ingin menghapus jasa ini?')">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="text-rose-600 hover:text-rose-800 font-medium px-2 py-1 rounded hover:bg-rose-50">
+                                    Hapus
+                                </button>
+                            </form>
+                        </div>
+                    </div>
                 </div>
-            </nav>
-        @endif
+            @endforeach
+        </div>
+
+        <div class="mt-6">
+            {{ $services->links() }}
+        </div>
     @endif
 
-    {{-- p04-3: modal konfirmasi hapus --}}
-    <div x-show="del" x-cloak class="fixed inset-0 z-[52] grid place-items-center p-4" style="background:rgba(15,23,42,0.32)" @click.self="del = null">
-        <div x-trap.noscroll.inert="del" role="alertdialog" aria-modal="true" aria-labelledby="delSvcTitle" aria-describedby="delSvcDesc"
-             class="w-full max-w-[420px] bg-white rounded-3xl p-7 flex flex-col gap-2.5" style="box-shadow:0 20px 35px -8px rgba(63,116,156,0.16)">
-            <span class="w-[52px] h-[52px] rounded-full bg-error-container text-[#B91C1C] grid place-items-center"><span class="msr" style="font-size:26px">delete</span></span>
-            <h3 id="delSvcTitle" class="mt-2.5 text-[20px] leading-[1.3] font-bold">Hapus jasa "<span x-text="del?.name"></span>"?</h3>
-            <p id="delSvcDesc" class="text-[14px] leading-normal text-on-surface-muted" x-text="del?.used
-                ? 'Jasa ini sudah punya request atau pesanan, jadi tidak dihapus permanen. Jasa akan dinonaktifkan agar tidak tampil di pencarian, dan riwayat pesanan tetap tercatat.'
-                : 'Jasa akan dihapus dari pencarian dan profilmu. Tindakan ini tidak bisa dibatalkan.'"></p>
-            <form method="POST" :action="del?.url" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mt-3.5">
-                @csrf @method('DELETE')
-                <button type="button" class="h-[46px] rounded-full border border-border bg-white text-on-surface text-[14px] font-bold" @click="del = null">Batal</button>
-                <button type="submit" class="h-[46px] rounded-full bg-error text-white text-[14px] font-bold" data-loading="Memproses…" x-text="del?.used ? 'Nonaktifkan Jasa' : 'Hapus Jasa'">Hapus</button>
-            </form>
-        </div>
     </div>
 </div>
 @endsection
