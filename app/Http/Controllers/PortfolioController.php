@@ -33,6 +33,16 @@ class PortfolioController extends Controller
     }
 
     /**
+     * Pastikan karya portofolio hanya dapat diubah/dihapus oleh penyedia pemiliknya.
+     */
+    protected function authorizeOwnership(Portfolio $portfolio): void
+    {
+        if ((int) $portfolio->provider_id !== $this->getCurrentProviderId()) {
+            abort(403, 'Anda tidak memiliki izin untuk mengelola karya portofolio ini.');
+        }
+    }
+
+    /**
      * Menampilkan halaman Kelola Portfolio.
      * Memuat daftar kartu portofolio dengan filter jasa, serta form input karya baru.
      */
@@ -78,7 +88,7 @@ class PortfolioController extends Controller
     {
         $data = $request->validated();
         $data['provider_id'] = $this->getCurrentProviderId();
-        $data['status_tampil'] = $request->has('status_tampil');
+        $data['status_tampil'] = $request->boolean('status_tampil');
 
         // Penanganan upload berkas atau tautan eksternal
         if ($request->hasFile('berkas')) {
@@ -88,7 +98,7 @@ class PortfolioController extends Controller
             $data['berkas_tautan'] = $request->input('tautan_eksternal');
         }
 
-        unset($data['berkas'], $data['tautan_eksternal']);
+        unset($data['berkas'], $data['tautan_eksternal'], $data['hapus_berkas']);
 
         $portfolio = Portfolio::create($data);
 
@@ -98,10 +108,26 @@ class PortfolioController extends Controller
     }
 
     /**
+     * Menampilkan detail karya portofolio.
+     */
+    public function show(Portfolio $portfolio)
+    {
+        if (!$portfolio->status_tampil && (int) $portfolio->provider_id !== $this->getCurrentProviderId()) {
+            abort(403, 'Karya portofolio ini bersifat privat.');
+        }
+
+        $portfolio->load(['service.category', 'provider']);
+
+        return view('portfolios.show', compact('portfolio'));
+    }
+
+    /**
      * Menampilkan form edit karya portofolio.
      */
     public function edit(Portfolio $portfolio)
     {
+        $this->authorizeOwnership($portfolio);
+
         $providerId = $this->getCurrentProviderId();
         $services = Service::where('provider_id', $providerId)->orderBy('judul')->get();
 
@@ -113,22 +139,32 @@ class PortfolioController extends Controller
      */
     public function update(PortfolioRequest $request, Portfolio $portfolio)
     {
-        $data = $request->validated();
-        $data['status_tampil'] = $request->has('status_tampil');
+        $this->authorizeOwnership($portfolio);
 
-        if ($request->hasFile('berkas')) {
+        $data = $request->validated();
+        $data['status_tampil'] = $request->boolean('status_tampil');
+
+        if ($request->boolean('hapus_berkas') && !$request->hasFile('berkas') && !$request->filled('tautan_eksternal')) {
+            if ($portfolio->berkas_tautan && !$portfolio->isExternalUrl()) {
+                Storage::disk('public')->delete($portfolio->berkas_tautan);
+            }
+            $data['berkas_tautan'] = null;
+        } elseif ($request->hasFile('berkas')) {
             // Hapus file lama jika tersimpan di disk lokal
-            if ($portfolio->berkas_tautan && !filter_var($portfolio->berkas_tautan, FILTER_VALIDATE_URL)) {
+            if ($portfolio->berkas_tautan && !$portfolio->isExternalUrl()) {
                 Storage::disk('public')->delete($portfolio->berkas_tautan);
             }
 
             $path = $request->file('berkas')->store('portfolios', 'public');
             $data['berkas_tautan'] = $path;
         } elseif ($request->filled('tautan_eksternal')) {
+            if ($portfolio->berkas_tautan && !$portfolio->isExternalUrl()) {
+                Storage::disk('public')->delete($portfolio->berkas_tautan);
+            }
             $data['berkas_tautan'] = $request->input('tautan_eksternal');
         }
 
-        unset($data['berkas'], $data['tautan_eksternal']);
+        unset($data['berkas'], $data['tautan_eksternal'], $data['hapus_berkas']);
 
         $portfolio->update($data);
 
@@ -142,10 +178,12 @@ class PortfolioController extends Controller
      */
     public function destroy(Portfolio $portfolio)
     {
+        $this->authorizeOwnership($portfolio);
+
         $judul = $portfolio->judul;
 
         // Hapus file dari storage jika ada
-        if ($portfolio->berkas_tautan && !filter_var($portfolio->berkas_tautan, FILTER_VALIDATE_URL)) {
+        if ($portfolio->berkas_tautan && !$portfolio->isExternalUrl()) {
             Storage::disk('public')->delete($portfolio->berkas_tautan);
         }
 
@@ -161,6 +199,8 @@ class PortfolioController extends Controller
      */
     public function toggleVisibility(Portfolio $portfolio)
     {
+        $this->authorizeOwnership($portfolio);
+
         $portfolio->toggleVisibility();
 
         $statusMsg = $portfolio->status_tampil ? 'sekarang ditampilkan' : 'sekarang disembunyikan';
