@@ -91,7 +91,21 @@
             @endforeach
         </div>
 
-        <div class="lg:col-span-8 flex flex-col min-h-0">
+        <div class="lg:col-span-8 flex flex-col min-h-0"
+             x-data="{
+                baseUrl: @js(url('messages')),
+                editId: @js(old('editing_message_id') ? (int) old('editing_message_id') : null),
+                editText: @js(old('message', '')),
+                startEdit(id, text) {
+                    this.editId = id;
+                    this.editText = text;
+                    this.$nextTick(() => this.$refs.msgInput?.focus());
+                },
+                cancelEdit() {
+                    this.editId = null;
+                    this.editText = '';
+                }
+             }">
             @if($activeOrder)
                 @php
                     $isSeeker     = (int) auth()->id() === (int) $activeOrder->seeker_id;
@@ -155,36 +169,87 @@
                                 </div>
                             @endif
 
-                            <div class="flex flex-col gap-1 max-w-[75%] {{ $isMine ? 'self-end items-end' : 'self-start items-start' }}">
-                                <div class="px-4 py-3 text-[15px] leading-relaxed
-                                    {{ $msg->isDeleted()
-                                        ? 'bg-surface-dim text-on-surface-muted italic rounded-[18px]'
-                                        : ($isMine
-                                            ? 'bg-primary text-white rounded-[18px_18px_6px_18px]'
-                                            : 'bg-white text-on-surface border border-border rounded-[18px_18px_18px_6px]') }}">
-                                    {{ $msg->displayText() }}
+                            <div class="relative flex flex-col gap-1 max-w-[75%] {{ $isMine ? 'self-end items-end' : 'self-start items-start' }}"
+                                 x-data="{ openMenu: false }"
+                                 @click.outside="openMenu = false">
+                                <div class="flex items-center gap-2 {{ $isMine ? 'flex-row-reverse' : '' }}">
+                                    <div class="px-4 py-3 text-[15px] leading-relaxed
+                                        {{ $msg->isDeleted()
+                                            ? 'bg-surface-dim text-on-surface-muted italic rounded-[18px]'
+                                            : ($isMine
+                                                ? 'bg-primary text-white rounded-[18px_18px_6px_18px]'
+                                                : 'bg-white text-on-surface border border-border rounded-[18px_18px_18px_6px]') }}">
+                                        {{ $msg->displayText() }}
+                                    </div>
+
+                                    @if($isMine && !$msg->isDeleted())
+                                        <button type="button"
+                                                @click="openMenu = !openMenu"
+                                                aria-label="Opsi pesan"
+                                                class="w-7 h-7 rounded-full grid place-items-center text-on-surface-muted bg-white border border-border hover:text-primary cursor-pointer shrink-0">
+                                            <span class="msr" style="font-size:16px">more_horiz</span>
+                                        </button>
+                                    @endif
                                 </div>
+
                                 <span class="text-[11px] text-on-surface-muted">
                                     {{ $msg->created_at?->format('H.i') }}
                                     @if($msg->isEdited()) (diubah) @endif
                                 </span>
+
+                                @if($isMine && !$msg->isDeleted())
+                                    <div x-show="openMenu" x-cloak role="menu"
+                                         class="absolute right-0 top-[calc(100%+4px)] w-40 bg-white border border-border rounded-[18px] shadow-card-hover p-1.5 z-20">
+                                        <button type="button" role="menuitem"
+                                                @click="openMenu = false; startEdit({{ $msg->id }}, @js($msg->message))"
+                                                class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-[12px] font-semibold text-[14px] text-on-surface hover:bg-surface border-0 bg-transparent cursor-pointer text-left">
+                                            <span class="msr text-primary" style="font-size:18px">edit</span>
+                                            Ubah
+                                        </button>
+                                        <button type="button" role="menuitem"
+                                                @click="openMenu = false; openDeleteMessageModal({{ $msg->id }})"
+                                                class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-[12px] font-semibold text-[14px] text-on-error-container hover:bg-error-container border-0 bg-transparent cursor-pointer text-left">
+                                            <span class="msr" style="font-size:18px">delete</span>
+                                            Hapus
+                                        </button>
+                                    </div>
+                                @endif
                             </div>
                         @endforeach
                     @endif
                 </div>
 
-                <form method="POST" action="{{ route('messages.store') }}" class="px-6 py-4 border-t border-border bg-white flex flex-col gap-2">
+                <form method="POST"
+                      :action="editId ? baseUrl + '/' + editId : '{{ route('messages.store') }}'"
+                      class="px-6 py-4 border-t border-border bg-white flex flex-col gap-2.5">
                     @csrf
+                    <template x-if="editId">
+                        <input type="hidden" name="_method" value="PATCH">
+                    </template>
+                    <input type="hidden" name="editing_message_id" :value="editId ?? ''">
                     <input type="hidden" name="order_id" value="{{ $activeOrder->id }}">
+
+                    <div x-show="editId" x-cloak class="flex items-center gap-2.5 px-3.5 py-2 rounded-[14px] bg-tint font-semibold text-[13px] text-primary-hover">
+                        <span class="msr" style="font-size:16px">edit</span>
+                        <span>Mengubah pesan</span>
+                        <span class="flex-1"></span>
+                        <button type="button" @click="cancelEdit()" class="font-semibold text-[13px] text-primary bg-transparent border-0 cursor-pointer hover:underline">
+                            Batal
+                        </button>
+                    </div>
+
                     @error('message')
                         <p class="m-0 text-[13px] text-on-error-container">{{ $message }}</p>
                     @enderror
+
                     <div class="flex gap-2.5 items-center">
-                        <label class="flex-1 h-12 px-5 rounded-full border border-border bg-white flex items-center focus-within:border-primary">
+                        <label class="flex-1 h-12 px-5 rounded-full border bg-white flex items-center transition-colors"
+                               :class="editId ? 'border-primary' : 'border-border focus-within:border-primary'">
                             <input
                                 type="text"
                                 name="message"
-                                value="{{ old('message') }}"
+                                x-ref="msgInput"
+                                x-model="editText"
                                 placeholder="Tulis pesan…"
                                 aria-label="Tulis pesan"
                                 required
@@ -193,9 +258,9 @@
                             >
                         </label>
                         <button type="submit"
-                                aria-label="Kirim"
+                                :aria-label="editId ? 'Simpan perubahan' : 'Kirim'"
                                 class="w-12 h-12 rounded-full bg-primary text-white grid place-items-center border-0 cursor-pointer hover:bg-primary-hover shrink-0">
-                            <span class="msr" style="font-size:22px">send</span>
+                            <span class="msr" style="font-size:22px" x-text="editId ? 'check' : 'send'">send</span>
                         </button>
                     </div>
                 </form>
@@ -203,6 +268,30 @@
         </div>
     </div>
 @endif
+
+<div id="deleteMessageModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 hidden" role="dialog" aria-modal="true" aria-labelledby="deleteMessageTitle">
+    <div class="w-[420px] max-w-[92vw] bg-white rounded-[24px] p-7 shadow-card-hover flex flex-col gap-3">
+        <span class="w-[52px] h-[52px] rounded-full bg-error-container text-on-error-container grid place-items-center msr" style="font-size:26px">delete</span>
+        <h3 id="deleteMessageTitle" class="m-0 text-[20px] font-bold leading-snug mt-1">Hapus pesan ini?</h3>
+        <p class="m-0 text-body-md text-on-surface-muted">
+            Pesan akan dihapus untuk kedua pihak dan diganti tulisan “Pesan dihapus”.
+        </p>
+        <div class="grid grid-cols-2 gap-2.5 mt-3">
+            <button type="button" onclick="closeDeleteMessageModal()"
+                    class="h-[46px] rounded-full border border-border bg-white text-on-surface font-bold text-[14px] hover:bg-surface cursor-pointer">
+                Batal
+            </button>
+            <form id="deleteMessageForm" method="POST" class="contents">
+                @csrf
+                @method('DELETE')
+                <button type="submit"
+                        class="h-[46px] rounded-full bg-error text-white font-bold text-[14px] hover:opacity-90 border-0 cursor-pointer">
+                    Hapus
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
 @endsection
 
 @push('scripts')
@@ -211,5 +300,24 @@
     if (chatThread) {
         chatThread.scrollTop = chatThread.scrollHeight;
     }
+
+    const messagesBaseUrl = @js(url('messages'));
+
+    function openDeleteMessageModal(messageId) {
+        document.getElementById('deleteMessageForm').action = messagesBaseUrl + '/' + messageId;
+        document.getElementById('deleteMessageModal').classList.remove('hidden');
+    }
+
+    function closeDeleteMessageModal() {
+        document.getElementById('deleteMessageModal').classList.add('hidden');
+    }
+
+    document.getElementById('deleteMessageModal')?.addEventListener('click', function (e) {
+        if (e.target === this) closeDeleteMessageModal();
+    });
+
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') closeDeleteMessageModal();
+    });
 </script>
 @endpush
