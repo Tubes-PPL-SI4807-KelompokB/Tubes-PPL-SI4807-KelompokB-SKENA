@@ -42,8 +42,10 @@ class ServiceCategory extends Model
     public function scopeSearch($query, $keyword)
     {
         if ($keyword) {
-            return $query->where('nama_kategori', 'like', "%{$keyword}%")
-                         ->orWhere('deskripsi', 'like', "%{$keyword}%");
+            return $query->where(function ($q) use ($keyword) {
+                $q->where('nama_kategori', 'like', "%{$keyword}%")
+                  ->orWhere('deskripsi', 'like', "%{$keyword}%");
+            });
         }
         return $query;
     }
