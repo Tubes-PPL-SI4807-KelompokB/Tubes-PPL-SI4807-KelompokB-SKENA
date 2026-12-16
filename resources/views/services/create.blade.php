@@ -24,6 +24,9 @@
                 <input type="text" name="judul" value="{{ old('judul') }}" required
                        placeholder="Contoh: Desain presentasi (PPT) profesional"
                        class="w-full text-sm bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                @error('judul')
+                    <p class="text-xs text-rose-600 mt-1">{{ $message }}</p>
+                @enderror
             </div>
 
             <!-- Kategori Jasa -->
@@ -38,6 +41,9 @@
                         </option>
                     @endforeach
                 </select>
+                @error('category_id')
+                    <p class="text-xs text-rose-600 mt-1">{{ $message }}</p>
+                @enderror
             </div>
 
             <!-- Deskripsi Jasa -->
@@ -46,6 +52,9 @@
                 <textarea name="deskripsi" rows="4" required
                           placeholder="Jelaskan ruang lingkup jasa, jumlah revisi, apa yang didapat klien, dan batasan pekerjaan..."
                           class="w-full text-sm bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500">{{ old('deskripsi') }}</textarea>
+                @error('deskripsi')
+                    <p class="text-xs text-rose-600 mt-1">{{ $message }}</p>
+                @enderror
             </div>
 
             <!-- Grid: Harga & Durasi -->
@@ -59,6 +68,9 @@
                                class="w-full text-sm bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-3.5 py-2.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500">
                     </div>
                     <p class="text-[11px] text-slate-400 mt-1">Minimal Rp5.000 (ramah kantong mahasiswa).</p>
+                    @error('harga')
+                        <p class="text-xs text-rose-600 mt-1">{{ $message }}</p>
+                    @enderror
                 </div>
 
                 <div>
@@ -68,6 +80,9 @@
                                class="w-full text-sm bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500">
                         <span class="absolute right-3.5 top-2.5 text-xs text-slate-400 font-medium">Hari</span>
                     </div>
+                    @error('durasi')
+                        <p class="text-xs text-rose-600 mt-1">{{ $message }}</p>
+                    @enderror
                 </div>
             </div>
 
@@ -84,6 +99,9 @@
                         <span>Nonaktif (Simpan sebagai draf)</span>
                     </label>
                 </div>
+                @error('status')
+                    <p class="text-xs text-rose-600 mt-1">{{ $message }}</p>
+                @enderror
             </div>
 
             <!-- Tombol Aksi -->
