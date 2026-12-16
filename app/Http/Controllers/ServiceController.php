@@ -31,6 +31,16 @@ class ServiceController extends Controller
     }
 
     /**
+     * Pastikan jasa hanya dapat diubah/dihapus oleh penyedia pemiliknya.
+     */
+    protected function authorizeOwnership(Service $service): void
+    {
+        if ((int) $service->provider_id !== $this->getCurrentProviderId()) {
+            abort(403, 'Anda tidak memiliki izin untuk mengelola jasa ini.');
+        }
+    }
+
+    /**
      * Menampilkan daftar jasa milik penyedia.
      */
     public function index(Request $request)
@@ -108,7 +118,11 @@ class ServiceController extends Controller
      */
     public function show(Service $service)
     {
-        $service->load(['category', 'provider', 'portfolios' => function ($q) {
+        if ($service->status !== 'aktif' && (int) $service->provider_id !== $this->getCurrentProviderId()) {
+            abort(404);
+        }
+
+        $service->load(['category', 'provider.profile', 'portfolios' => function ($q) {
             $q->where('status_tampil', true)->latest();
         }]);
 
@@ -120,6 +134,8 @@ class ServiceController extends Controller
      */
     public function edit(Service $service)
     {
+        $this->authorizeOwnership($service);
+
         $categories = ServiceCategory::orderBy('nama_kategori')->get();
         return view('services.edit', compact('service', 'categories'));
     }
@@ -129,6 +145,8 @@ class ServiceController extends Controller
      */
     public function update(ServiceRequest $request, Service $service)
     {
+        $this->authorizeOwnership($service);
+
         $data = $request->validated();
         $data['status'] = $request->input('status', $service->status);
 
@@ -144,6 +162,8 @@ class ServiceController extends Controller
      */
     public function destroy(Service $service)
     {
+        $this->authorizeOwnership($service);
+
         $judul = $service->judul;
         $service->delete();
 
@@ -158,6 +178,8 @@ class ServiceController extends Controller
      */
     public function toggleStatus(Service $service)
     {
+        $this->authorizeOwnership($service);
+
         $service->toggleStatus();
 
         $statusText = $service->status === 'aktif' ? 'diaktifkan' : 'dinonaktifkan';
