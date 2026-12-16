@@ -115,4 +115,45 @@ class Portfolio extends Model
 
         return 'Tangkapan layar';
     }
+
+    /**
+     * Cek apakah berkas_tautan berupa URL eksternal
+     */
+    public function isExternalUrl(): bool
+    {
+        return !empty($this->berkas_tautan) && (bool) filter_var($this->berkas_tautan, FILTER_VALIDATE_URL);
+    }
+
+    /**
+     * Cek apakah berkas_tautan berupa gambar yang dapat ditampilkan langsung
+     */
+    public function isImage(): bool
+    {
+        if (empty($this->berkas_tautan)) {
+            return false;
+        }
+
+        $val = strtolower($this->berkas_tautan);
+        if (preg_match('/\.(jpg|jpeg|png|webp|gif|svg)(\?.*)?$/', $val)) {
+            return true;
+        }
+
+        return $this->isExternalUrl() && str_contains($val, 'images.unsplash.com');
+    }
+
+    /**
+     * Dapatkan URL lengkap berkas/tautan untuk ditampilkan atau diunduh
+     */
+    public function getFileUrlAttribute(): ?string
+    {
+        if (empty($this->berkas_tautan)) {
+            return null;
+        }
+
+        if ($this->isExternalUrl()) {
+            return $this->berkas_tautan;
+        }
+
+        return asset('storage/' . ltrim($this->berkas_tautan, '/'));
+    }
 }
