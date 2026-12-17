@@ -115,5 +115,5 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::resource('moderasi', ModerasiKontenController::class);                                  // PBI-03
     Route::resource('categories', ServiceCategoryController::class);                               // PBI-05
     Route::resource('vouchers', VoucherController::class);                                         // PBI-09
-    Route::resource('reports', ReportController::class)->only(['index', 'update']);                // PBI-18
+    Route::resource('reports', ReportController::class);                                           // PBI-18
 });
