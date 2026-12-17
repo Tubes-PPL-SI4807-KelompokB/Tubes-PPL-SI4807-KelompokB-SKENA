@@ -8,6 +8,7 @@ use App\Models\Payment;
 use App\Models\User;
 use App\Services\NotificationService;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 
 class PaymentController extends Controller
@@ -65,15 +66,7 @@ class PaymentController extends Controller
                 ->with('error', 'Pesanan tidak ditemukan. Pilih pesanan yang ingin dibayar dari daftar Pesanan.');
         }
 
-        // Penyedia jasa tidak dapat membayar layanannya sendiri
-        if ($order->service && (int)$order->service->user_id === (int)$user->id && !$user->isAdmin()) {
-            abort(403, 'Sebagai penyedia jasa, Anda tidak dapat melakukan pembayaran untuk layanan Anda sendiri.');
-        }
-
-        // Hanya pencari jasa pembeli pesanan atau admin yang berhak unggah bukti
-        if ($order->buyer_id && !$user->isAdmin() && (int)$order->buyer_id !== (int)$user->id) {
-            abort(403, 'Hanya pencari jasa yang bersangkutan yang dapat mengunggah bukti pembayaran pesanan ini.');
-        }
+        $this->assertMayPay($user, $order);
 
         if ($order->payment && $order->payment->status === Payment::STATUS_LUNAS) {
             return redirect()->route('payments.index')
@@ -90,46 +83,19 @@ class PaymentController extends Controller
         $user    = auth()->user();
         $order = Order::with('service')->findOrFail((int) $request->validated()['order_id']);
 
-        // Penyedia jasa tidak dapat membayar layanannya sendiri
-        if ($order->service && (int)$order->service->user_id === (int)$user->id && !$user->isAdmin()) {
-            abort(403, 'Sebagai penyedia jasa, Anda tidak dapat melakukan pembayaran untuk layanan Anda sendiri.');
-        }
-
-        // Hanya pencari jasa atau admin
-        if ($order->buyer_id && !$user->isAdmin() && (int)$order->buyer_id !== (int)$user->id) {
-            abort(403, 'Hanya pencari jasa yang bersangkutan yang dapat mengunggah bukti pembayaran pesanan ini.');
-        }
+        $this->assertMayPay($user, $order);
 
         if ($order->payment && $order->payment->status === Payment::STATUS_LUNAS) {
             return back()->with('error', 'Pembayaran pesanan ini sudah lunas.');
         }
 
-        $file   = $request->file('proof');
-        $path   = $file->store('payments', 'public');
-        $amount = $order->final_price ?? $order->agreed_price ?? ($order->service->price ?? 18000);
-
-        // Tentukan penerima pembayaran (payee)
-        $payeeId = $order->service->user_id ?? ($order->payment->payee_id ?? null);
-        if (!$payeeId || (int)$payeeId === (int)$user->id) {
-            $otherUser = User::where('id', '!=', $user->id)->first();
-            $payeeId   = $otherUser?->id ?? $user->id;
-        }
-
-        $payment = Payment::updateOrCreate(
-            ['order_id' => $order->id],
-            [
-                'payer_id'            => $user->id,
-                'payee_id'            => $payeeId,
-                'amount'              => $amount,
-                'status'              => Payment::STATUS_MENUNGGU_KONFIRMASI,
-                'proof_path'          => $path,
-                'proof_original_name' => $file->getClientOriginalName(),
-                'proof_size'          => $file->getSize(),
-                'proof_uploaded_at'   => now(),
-                'rejection_note'      => null,
-                'confirmed_at'        => null,
-            ]
-        );
+        $amount  = $order->final_price ?? $order->agreed_price ?? ($order->service->price ?? 18000);
+        $payeeId = $this->payeeFor($order, $user);
+        $payment = $this->saveProof($order, $request->file('proof'), [
+            'payer_id' => $user->id,
+            'payee_id' => $payeeId,
+            'amount'   => $amount,
+        ]);
 
         // PBI-17: beri tahu penyedia jasa bahwa ada bukti yang perlu dicek.
         if ((int) $payeeId !== (int) $user->id) {
@@ -250,5 +216,50 @@ class PaymentController extends Controller
 
         return redirect()->route('payments.index')
             ->with('success', 'Bukti pembayaran berhasil dihapus. Silakan unggah bukti baru.');
+    }
+
+    /** Penyedia tidak boleh membayar jasanya sendiri; selain admin, hanya pencari pesanan ini. */
+    private function assertMayPay(User $user, Order $order): void
+    {
+        if ($user->isAdmin()) {
+            return;
+        }
+
+        abort_if(
+            $order->service && (int) $order->service->user_id === (int) $user->id,
+            403,
+            'Sebagai penyedia jasa, Anda tidak dapat melakukan pembayaran untuk layanan Anda sendiri.'
+        );
+        abort_if(
+            $order->buyer_id && (int) $order->buyer_id !== (int) $user->id,
+            403,
+            'Hanya pencari jasa yang bersangkutan yang dapat mengunggah bukti pembayaran pesanan ini.'
+        );
+    }
+
+    /** Penerima pembayaran: penyedia jasa pada pesanan. */
+    private function payeeFor(Order $order, User $payer): int
+    {
+        $payeeId = $order->service->user_id ?? ($order->payment->payee_id ?? null);
+
+        if (!$payeeId || (int) $payeeId === (int) $payer->id) {
+            $payeeId = User::where('id', '!=', $payer->id)->first()?->id ?? $payer->id;
+        }
+
+        return (int) $payeeId;
+    }
+
+    /** Simpan berkas bukti lalu tandai pembayaran menunggu konfirmasi. */
+    private function saveProof(Order $order, UploadedFile $file, array $parties): Payment
+    {
+        return Payment::updateOrCreate(['order_id' => $order->id], $parties + [
+            'status'              => Payment::STATUS_MENUNGGU_KONFIRMASI,
+            'proof_path'          => $file->store('payments', 'public'),
+            'proof_original_name' => $file->getClientOriginalName(),
+            'proof_size'          => $file->getSize(),
+            'proof_uploaded_at'   => now(),
+            'rejection_note'      => null,
+            'confirmed_at'        => null,
+        ]);
     }
 }
