@@ -45,6 +45,7 @@ class AdminLogSeeder extends Seeder
 
         foreach ($entries as [$daysAgo, $action, $description, $target]) {
             $at = now()->subDays($daysAgo)->setTime(9 + $daysAgo % 6, 15);
+            $at = $at->min(now()); // entri hari ini tidak boleh berada di masa depan
 
             AdminLog::create([
                 'admin_id'    => $admin->id,
