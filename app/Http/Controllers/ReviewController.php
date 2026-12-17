@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\ReviewRequest;
 use App\Models\Order;
 use App\Models\Review;
+use App\Models\ModerasiKonten;
 use App\Services\NotificationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -12,21 +13,6 @@ use Illuminate\Support\Facades\Gate;
 /**
  * ReviewController – PBI-16 Manajemen Review dan Rating (FR-22)
  * PIC: Aprilia
- *
- * P16-1 Ulasan Saya:
- * - Pesanan yang menunggu ulasan.
- * - Ulasan yang sudah ditulis.
- *
- * P16-2 Modal Beri/Ubah Ulasan:
- * - Memberikan ulasan baru.
- * - Mengubah ulasan yang sudah dibuat.
- *
- * P16-3 Ulasan Diterima:
- * - Menampilkan rata-rata rating.
- * - Menampilkan distribusi bintang.
- *
- * Rating 1–5 hanya untuk pesanan berstatus Selesai.
- * Penghapusan ulasan menggunakan konfirmasi.
  */
 class ReviewController extends Controller
 {
@@ -58,6 +44,9 @@ class ReviewController extends Controller
             true
         ) ? (int) $request->query('bintang') : null;
 
+        // Mengambil ID ulasan yang disembunyikan atau dihapus moderasi.
+        $hiddenIds = ModerasiKonten::hiddenIds('review');
+
         $data = [
             'tab' => $tab,
             'stars' => $stars,
@@ -78,12 +67,14 @@ class ReviewController extends Controller
                 ->get();
 
             // Daftar ulasan yang sudah dibuat user.
+            // Ulasan yang disembunyikan moderasi tidak ditampilkan.
             $data['reviews'] = Review::with([
                 'order:id,service_id',
                 'order.service:id,judul',
                 'reviewedUser:id,name'
             ])
                 ->where('reviewer_id', $userId)
+                ->whereNotIn('id', $hiddenIds)
                 ->when($stars, fn ($q) => $q->where('rating', $stars))
                 ->latest()
                 ->paginate(9)
@@ -91,9 +82,11 @@ class ReviewController extends Controller
 
         } else {
 
-            // P16-3: Ulasan Diterima
+            // P16-3: Ulasan Diterima.
+            // Hanya ulasan yang boleh ditampilkan dan tidak disembunyikan.
             $received = Review::visible()
-                ->where('reviewed_user_id', $userId);
+                ->where('reviewed_user_id', $userId)
+                ->whereNotIn('id', $hiddenIds);
 
             // Menghitung distribusi rating bintang.
             $counts = (clone $received)

@@ -6,6 +6,7 @@ use Tests\TestCase;
 use App\Models\User;
 use App\Models\Notification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\Test;
 
 class NotificationTest extends TestCase
 {
@@ -20,12 +21,12 @@ class NotificationTest extends TestCase
         return User::create([
             'name'              => "Mahasiswa {$this->seq}",
             'email'             => "mhs{$this->seq}@student.telkomuniversity.ac.id",
-            'password'          => 'password123',
+            'password'          => bcrypt('password123'),
             'email_verified_at' => now(),
         ]);
     }
 
-    /** @test */
+    #[Test]
     public function user_can_view_notifications(): void
     {
         $user = $this->makeUser();
@@ -43,7 +44,7 @@ class NotificationTest extends TestCase
         $response->assertSee('Pesanan Baru');
     }
 
-    /** @test */
+    #[Test]
     public function user_cannot_view_other_users_notifications(): void
     {
         $user1 = $this->makeUser();
@@ -62,7 +63,7 @@ class NotificationTest extends TestCase
         $response->assertDontSee('Notifikasi Rahasia');
     }
 
-    /** @test */
+    #[Test]
     public function user_can_mark_notification_as_read(): void
     {
         $user = $this->makeUser();
@@ -79,11 +80,12 @@ class NotificationTest extends TestCase
         $response->assertRedirect(route('notifications.index'));
 
         $notification->refresh();
-        $this->assertTrue($notification->is_read);
+
+        $this->assertTrue((bool) $notification->is_read);
         $this->assertNotNull($notification->read_at);
     }
 
-    /** @test */
+    #[Test]
     public function guest_cannot_access_notifications(): void
     {
         $response = $this->get(route('notifications.index'));
