@@ -1,58 +1,102 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <title>Daftar Report</title>
-</head>
-<body>
+@extends('layouts.app')
 
-    <h1>Daftar Report</h1>
+@section('content')
+<div class="container py-4">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h3>Riwayat Laporan</h3>
+            <p class="text-muted">Daftar laporan yang telah kamu kirim.</p>
+        </div>
+
+        <a href="{{ route('reports.create') }}" class="btn btn-primary">
+            + Buat Laporan
+        </a>
+    </div>
 
     @if(session('success'))
-        <p>{{ session('success') }}</p>
+        <div class="alert alert-success">
+            {{ session('success') }}
+        </div>
     @endif
 
-    <a href="{{ route('reports.create') }}">Tambah Report</a>
+    <div class="card shadow-sm">
+        <div class="card-body">
 
-    <table border="1" cellpadding="10">
-        <thead>
-            <tr>
-                <th>ID</th>
-                <th>Dibuat</th>
-                <th>Diperbarui</th>
-                <th>Aksi</th>
-            </tr>
-        </thead>
-
-        <tbody>
             @forelse($reports as $report)
-                <tr>
-                    <td>{{ $report->id }}</td>
-                    <td>{{ $report->created_at }}</td>
-                    <td>{{ $report->updated_at }}</td>
-                    <td>
-                        <a href="{{ route('reports.show', $report->id) }}">Detail</a>
+                <div class="border-bottom py-3">
+                    <div class="d-flex justify-content-between">
 
-                        <a href="{{ route('reports.edit', $report->id) }}">Edit</a>
+                        <div>
+                            <h5>{{ $report->reason }}</h5>
 
-                        <form action="{{ route('reports.destroy', $report->id) }}"
-                              method="POST"
-                              style="display:inline;">
-                            @csrf
-                            @method('DELETE')
+                            <p class="text-muted mb-1">
+                                Jenis: {{ $report->content_type }}
+                                | ID Konten: {{ $report->content_id }}
+                            </p>
 
-                            <button type="submit">Hapus</button>
-                        </form>
-                    </td>
-                </tr>
+                            <small>
+                                Dikirim:
+                                {{ $report->created_at->format('d M Y H:i') }}
+                            </small>
+                        </div>
+
+                        <div class="text-end">
+                            @php
+                                $statusClass = [
+                                    'baru' => 'bg-warning text-dark',
+                                    'diproses' => 'bg-info text-dark',
+                                    'selesai' => 'bg-success',
+                                ][$report->status] ?? 'bg-secondary';
+                            @endphp
+
+                            <span class="badge {{ $statusClass }}">
+                                {{ ucfirst($report->status) }}
+                            </span>
+
+                            <div class="mt-2">
+                                <a href="{{ route('reports.show', $report->id) }}"
+                                   class="btn btn-sm btn-outline-primary">
+                                    Detail
+                                </a>
+
+                                <a href="{{ route('reports.edit', $report->id) }}"
+                                   class="btn btn-sm btn-outline-warning">
+                                    Edit
+                                </a>
+
+                                <form action="{{ route('reports.destroy', $report->id) }}"
+                                      method="POST" class="d-inline"
+                                      onsubmit="return confirm('Yakin ingin menghapus laporan ini?')">
+                                    @csrf
+                                    @method('DELETE')
+
+                                    <button class="btn btn-sm btn-outline-danger">
+                                        Hapus
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
             @empty
-                <tr>
-                    <td colspan="4">Belum ada report.</td>
-                </tr>
+                <div class="text-center py-5">
+                    <h5>Belum Ada Laporan</h5>
+                    <p class="text-muted">Kamu belum pernah mengirim laporan.</p>
+
+                    <a href="{{ route('reports.create') }}" class="btn btn-primary">
+                        Buat Laporan
+                    </a>
+                </div>
             @endforelse
-        </tbody>
-    </table>
 
-    {{ $reports->links() }}
+            <div class="mt-3">
+                {{ $reports->links() }}
+            </div>
 
-</body>
-</html>
+        </div>
+    </div>
+
+</div>
+@endsection

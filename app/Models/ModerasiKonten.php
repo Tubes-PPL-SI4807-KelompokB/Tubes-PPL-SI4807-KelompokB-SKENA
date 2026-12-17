@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
+
 /**
  * ModerasiKonten – PBI-03 Manajemen Log Admin (FR-09), bagian moderasi konten.
  * PIC: Earliyanza

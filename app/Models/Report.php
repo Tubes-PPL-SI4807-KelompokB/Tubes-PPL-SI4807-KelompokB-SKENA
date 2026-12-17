@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use App\Models\User;
 
 class Report extends Model
 {
@@ -13,7 +14,13 @@ class Report extends Model
 
     protected $primaryKey = 'id';
 
-    protected $fillable = [];
-
+    protected $fillable = [
+        'reporter_id',
+        'content_type',
+        'content_id',
+        'reason',
+        'description',
+        'status',
+    ];
     public $timestamps = true;
 }
