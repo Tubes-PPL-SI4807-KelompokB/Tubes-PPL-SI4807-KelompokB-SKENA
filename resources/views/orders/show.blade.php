@@ -165,6 +165,16 @@
                     <a href="{{ route('payments.show', $order->payment) }}" class="h-12 rounded-full bg-primary hover:bg-primary-hover text-white flex items-center justify-center text-[14px] font-bold">Lihat Pembayaran</a>
                 @endif
             </div>
+
+            {{-- Status pengerjaan (PBI-14) baru tersedia setelah pembayaran Lunas --}}
+            @if($payStatus === \App\Models\Payment::STATUS_LUNAS && ($isSeeker || $order->isProvider(auth()->user())))
+                @php $canUpdateProgress = $order->isProvider(auth()->user()); @endphp
+                <a href="{{ route('work-progress.show', $order->id) }}"
+                   class="h-12 rounded-full border border-primary text-primary-hover bg-white hover:bg-tint flex items-center justify-center gap-1.5 text-[14px] font-bold">
+                    <span class="msr" style="font-size:18px">pending_actions</span>
+                    {{ $canUpdateProgress ? 'Perbarui Status Pengerjaan' : 'Pantau Status Pengerjaan' }}
+                </a>
+            @endif
         </section>
     </form>
 @endsection

@@ -237,4 +237,25 @@ class WorkProgressTest extends TestCase
             'id' => $progress->id,
         ]);
     }
+
+    #[Test]
+    public function penyedia_dapat_membuka_status_pengerjaan_dari_menu_dan_detail_pesanan(): void
+    {
+        $this->actingAs($this->provider)->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee(route('work-progress.index'), false);
+
+        $this->actingAs($this->provider)->get(route('orders.show', $this->paidOrder))
+            ->assertOk()
+            ->assertSee(route('work-progress.show', $this->paidOrder->id), false)
+            ->assertSee('Perbarui Status Pengerjaan');
+
+        $this->actingAs($this->seeker)->get(route('orders.show', $this->paidOrder))
+            ->assertOk()
+            ->assertSee('Pantau Status Pengerjaan');
+
+        $this->actingAs($this->provider)->get(route('orders.show', $this->unpaidOrder))
+            ->assertOk()
+            ->assertDontSee(route('work-progress.show', $this->unpaidOrder->id), false);
+    }
 }
