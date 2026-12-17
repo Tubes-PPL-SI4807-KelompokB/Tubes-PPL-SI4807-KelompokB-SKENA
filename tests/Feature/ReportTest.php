@@ -29,7 +29,7 @@ class ReportTest extends TestCase
     private function makeReport(User $user): Report
     {
         return Report::create([
-            'user_id'      => $user->id,
+            'reporter_id'  => $user->id,
             'content_type' => 'review',
             'content_id'   => 1,
             'reason'       => 'Konten tidak sesuai',
@@ -79,8 +79,8 @@ class ReportTest extends TestCase
         $response->assertRedirect(route('reports.index'));
 
         $this->assertDatabaseHas('reports', [
-            'user_id' => $user->id,
-            'reason'  => 'Konten tidak sesuai',
+            'reporter_id' => $user->id,
+            'reason'      => 'Konten tidak sesuai',
         ]);
     }
 
