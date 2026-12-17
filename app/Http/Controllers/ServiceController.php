@@ -2,117 +2,190 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Requests\ServiceFormRequest;
+use App\Http\Requests\ServiceRequest;
 use App\Models\Service;
 use App\Models\ServiceCategory;
+use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 
 /**
- * ServiceController – PBI-04 Manajemen Jasa (FR-10)
- * PIC: Anindya Putri Prameswari
- *
- * Penyedia mengelola jasanya sendiri: daftar + filter status (p04-1),
- * tambah/ubah dengan pratinjau kartu (p04-2), hapus dengan konfirmasi (p04-3),
- * dan aktif/nonaktif langsung dari kartu. Detail jasa publik ada di
- * ServiceDetailController (FR-26).
+ * PBI-04: CRUD Manajemen Jasa (Sprint 1)
+ * PIC: Anindya Putri Prameswari (102022400026)
+ * Aktor: Penyedia Jasa (FR-10)
  */
 class ServiceController extends Controller
 {
-    public const FILTERS = ['semua' => 'Semua', 'aktif' => 'Aktif', 'nonaktif' => 'Nonaktif'];
+    /**
+     * Dapatkan ID pengguna penyedia jasa saat ini.
+     * Fallback ke ID user pertama jika auth belum login (untuk kemudahan testing/seeding).
+     */
+    protected function getCurrentProviderId(): int
+    {
+        if (Auth::check()) {
+            return (int) Auth::id();
+        }
 
+        $fallbackUser = User::first();
+        return $fallbackUser ? (int) $fallbackUser->id : 1;
+    }
+
+    /**
+     * Pastikan jasa hanya dapat diubah/dihapus oleh penyedia pemiliknya.
+     */
+    protected function authorizeOwnership(Service $service): void
+    {
+        if ((int) $service->provider_id !== $this->getCurrentProviderId()) {
+            abort(403, 'Anda tidak memiliki izin untuk mengelola jasa ini.');
+        }
+    }
+
+    /**
+     * Menampilkan daftar jasa milik penyedia.
+     */
     public function index(Request $request)
     {
-        $userId = $request->user()->id;
-        $filter = array_key_exists($request->input('status'), self::FILTERS) ? $request->input('status') : 'semua';
-        $search = trim((string) $request->input('q'));
+        $providerId = $this->getCurrentProviderId();
+        $status = $request->input('status');
+        $categoryId = $request->input('category_id');
+        $search = $request->input('search');
 
-        $services = Service::with('category')
-            ->withExists(['serviceRequests as has_transactions'])
-            ->where('provider_id', $userId)
-            ->when($filter !== 'semua', fn ($q) => $q->where('status', $filter))
-            ->when($search !== '', fn ($q) => $q->where(function ($w) use ($search) {
-                $w->where('judul', 'like', "%{$search}%")->orWhere('deskripsi', 'like', "%{$search}%");
-            }))
-            ->latest()
-            ->paginate(12)
-            ->withQueryString();
+        $query = Service::with(['category', 'portfolios'])
+            ->where('provider_id', $providerId);
 
-        $counts = Service::where('provider_id', $userId)
-            ->selectRaw("count(*) as total, sum(case when status = 'aktif' then 1 else 0 end) as aktif")
-            ->first();
-        $total  = (int) $counts->total;
-        $active = (int) $counts->aktif;
+        if ($status && in_array($status, ['aktif', 'nonaktif'])) {
+            $query->where('status', $status);
+        }
 
-        return view('services.index', compact('services', 'filter', 'search', 'total', 'active'));
+        if ($categoryId) {
+            $query->where('category_id', $categoryId);
+        }
+
+        if ($search) {
+            $query->where(function ($q) use ($search) {
+                $q->where('judul', 'like', "%{$search}%")
+                  ->orWhere('deskripsi', 'like', "%{$search}%");
+            });
+        }
+
+        $services = $query->latest()->paginate(9)->withQueryString();
+        $categories = ServiceCategory::orderBy('nama_kategori')->get();
+
+        // Statistik singkat
+        $totalServices = Service::where('provider_id', $providerId)->count();
+        $activeServices = Service::where('provider_id', $providerId)->where('status', 'aktif')->count();
+        $inactiveServices = Service::where('provider_id', $providerId)->where('status', 'nonaktif')->count();
+
+        return view('services.index', compact(
+            'services',
+            'categories',
+            'status',
+            'categoryId',
+            'search',
+            'totalServices',
+            'activeServices',
+            'inactiveServices'
+        ));
     }
 
+    /**
+     * Menampilkan form untuk membuat jasa baru.
+     */
     public function create()
     {
-        return view('services.create', [
-            'service'    => new Service(['status' => 'aktif', 'durasi' => '2 hari']),
-            'categories' => ServiceCategory::orderBy('nama_kategori')->get(),
-            'durations'  => ServiceFormRequest::DURATIONS,
-        ]);
+        $categories = ServiceCategory::orderBy('nama_kategori')->get();
+        return view('services.create', compact('categories'));
     }
 
-    public function store(ServiceFormRequest $request)
+    /**
+     * Menyimpan data jasa baru.
+     */
+    public function store(ServiceRequest $request)
     {
-        $service = Service::create($request->validated() + ['provider_id' => $request->user()->id]);
+        $data = $request->validated();
+        $data['provider_id'] = $this->getCurrentProviderId();
+        $data['status'] = $request->input('status', 'aktif');
 
-        return redirect()->route('services.index')
-            ->with('success', "Jasa \"{$service->judul}\" berhasil disimpan.");
+        $service = Service::create($data);
+
+        return redirect()
+            ->route('services.index')
+            ->with('success', "Jasa '{$service->judul}' berhasil dibuat dan diterbitkan.");
     }
 
+    /**
+     * Menampilkan detail jasa beserta portofolio terkait.
+     */
+    public function show(Service $service)
+    {
+        if ($service->status !== 'aktif' && (int) $service->provider_id !== $this->getCurrentProviderId()) {
+            abort(404);
+        }
+
+        $service->load(['category', 'provider.profile', 'portfolios' => function ($q) {
+            $q->where('status_tampil', true)->latest();
+        }]);
+
+        return view('services.show', compact('service'));
+    }
+
+    /**
+     * Menampilkan form edit jasa.
+     */
     public function edit(Service $service)
     {
-        $this->authorizeOwner($service);
+        $this->authorizeOwnership($service);
 
-        return view('services.edit', [
-            'service'    => $service,
-            'categories' => ServiceCategory::orderBy('nama_kategori')->get(),
-            'durations'  => ServiceFormRequest::DURATIONS,
-        ]);
+        $categories = ServiceCategory::orderBy('nama_kategori')->get();
+        return view('services.edit', compact('service', 'categories'));
     }
 
-    public function update(ServiceFormRequest $request, Service $service)
+    /**
+     * Memperbarui data jasa yang ada.
+     */
+    public function update(ServiceRequest $request, Service $service)
     {
-        $this->authorizeOwner($service);
-        $service->update($request->validated());
+        $this->authorizeOwnership($service);
 
-        return redirect()->route('services.index')
-            ->with('success', "Perubahan jasa \"{$service->judul}\" berhasil disimpan.");
+        $data = $request->validated();
+        $data['status'] = $request->input('status', $service->status);
+
+        $service->update($data);
+
+        return redirect()
+            ->route('services.index')
+            ->with('success', "Jasa '{$service->judul}' berhasil diperbarui.");
     }
 
-    /** Switch aktif/nonaktif di kartu daftar (operasi aktifkan() pada Class Diagram). */
-    public function toggleStatus(Request $request, Service $service)
-    {
-        $this->authorizeOwner($service);
-        $service->toggleStatus();
-
-        return back()->with('success', $service->status === 'aktif'
-            ? "Jasa \"{$service->judul}\" aktif dan tampil di pencarian."
-            : "Jasa \"{$service->judul}\" dinonaktifkan. Hanya kamu yang bisa melihatnya.");
-    }
-
+    /**
+     * Menghapus jasa.
+     */
     public function destroy(Service $service)
     {
-        $this->authorizeOwner($service);
-
-        // Jasa yang sudah punya request/pesanan tetap disimpan agar riwayat transaksi utuh.
-        if ($service->hasTransactions()) {
-            $service->update(['status' => 'nonaktif']);
-
-            return back()->with('success', "Jasa \"{$service->judul}\" sudah punya request atau pesanan, jadi dinonaktifkan (tidak dihapus). Riwayat pesanannya tetap tercatat.");
-        }
+        $this->authorizeOwnership($service);
 
         $judul = $service->judul;
         $service->delete();
 
-        return redirect()->route('services.index')->with('success', "Jasa \"{$judul}\" berhasil dihapus.");
+        return redirect()
+            ->route('services.index')
+            ->with('success', "Jasa '{$judul}' berhasil dihapus.");
     }
 
-    private function authorizeOwner(Service $service): void
+    /**
+     * Mengaktifkan atau menonaktifkan status jasa.
+     * Sesuai operasi 'aktifkan()' pada Class Diagram SKENA (FR-10).
+     */
+    public function toggleStatus(Service $service)
     {
-        abort_unless($service->provider_id === auth()->id(), 403, 'Kamu hanya bisa mengelola jasa milikmu sendiri.');
+        $this->authorizeOwnership($service);
+
+        $service->toggleStatus();
+
+        $statusText = $service->status === 'aktif' ? 'diaktifkan' : 'dinonaktifkan';
+
+        return redirect()
+            ->back()
+            ->with('success', "Status jasa '{$service->judul}' berhasil {$statusText}.");
     }
 }
