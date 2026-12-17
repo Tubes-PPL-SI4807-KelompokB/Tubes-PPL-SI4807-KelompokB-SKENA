@@ -12,6 +12,7 @@
 @php
     $bag     = $errors->getBag('moderasi');
     $editing = request('ubah') ? ModerasiKonten::find((int) request('ubah')) : null;
+    $editing = $editing?->isLatest() ? $editing : null;
     $toForm  = fn ($m) => [
         'id' => $m->id, 'type' => $m->content_type, 'content' => $m->content_id, 'status' => $m->status,
         'reason' => $m->reason, 'report' => $m->report_id, 'label' => "{$m->type_label} #{$m->content_id}",
@@ -131,7 +132,9 @@
                                 <td class="px-4 pr-6 py-4">
                                     <div class="flex justify-end gap-1.5">
                                         <a href="{{ route('admin.moderasi.show', $m) }}" class="{{ $ibtn }} text-on-surface hover:border-secondary" aria-label="Lihat detail {{ $name }}"><span class="msr" style="font-size:18px">visibility</span></a>
-                                        <button type="button" class="{{ $ibtn }} text-on-surface hover:border-secondary" aria-label="Ubah moderasi {{ $name }}" @click="open(@js($toForm($m)))"><span class="msr" style="font-size:18px">edit</span></button>
+                                        @if($latestIds->has($m->id))
+                                            <button type="button" class="{{ $ibtn }} text-on-surface hover:border-secondary" aria-label="Ubah moderasi {{ $name }}" @click="open(@js($toForm($m)))"><span class="msr" style="font-size:18px">edit</span></button>
+                                        @endif
                                         <button type="button" class="{{ $ibtn }} text-[#B91C1C] hover:bg-error-container" aria-label="Hapus catatan moderasi {{ $name }}"
                                                 @click="del = @js(['name' => $name, 'url' => route('admin.moderasi.destroy', $m)])"><span class="msr" style="font-size:18px">delete</span></button>
                                     </div>

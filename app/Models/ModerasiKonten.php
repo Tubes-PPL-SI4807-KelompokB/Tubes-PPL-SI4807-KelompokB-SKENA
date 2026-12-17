@@ -133,6 +133,15 @@ class ModerasiKonten extends Model
         }
     }
 
+    /** Hanya keputusan terbaru untuk suatu konten yang berlaku. */
+    public function isLatest(): bool
+    {
+        return ! self::where('content_type', $this->content_type)
+            ->where('content_id', $this->content_id)
+            ->where('id', '>', $this->id)
+            ->exists();
+    }
+
     /** Keputusan terbaru per konten. */
     public function scopeLatestPerContent(Builder $q): Builder
     {
