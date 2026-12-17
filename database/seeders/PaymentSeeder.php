@@ -12,7 +12,7 @@ class PaymentSeeder extends Seeder
 {
     public function run(): void
     {
-        $payer = User::where('email', 'anindya@student.telkomuniversity.ac.id')->first()
+        $payer = User::where('email', 'dinda@student.telkomuniversity.ac.id')->first()
                ?? User::skip(2)->first()
                ?? User::first();
 

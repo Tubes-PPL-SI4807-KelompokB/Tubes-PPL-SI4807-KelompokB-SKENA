@@ -30,7 +30,7 @@ class AdminLogSeeder extends Seeder
         }
 
         $student  = User::where('email', 'earliyanza@student.telkomuniversity.ac.id')->first();
-        $pending  = User::where('email', 'anindya@student.telkomuniversity.ac.id')->first();
+        $pending  = User::where('email', 'dinda@student.telkomuniversity.ac.id')->first();
         $category = ServiceCategory::orderBy('id')->first();
         $voucher  = Voucher::orderBy('id')->first();
 
@@ -39,12 +39,13 @@ class AdminLogSeeder extends Seeder
             [7, 'pengguna.verifikasi', 'Memverifikasi mahasiswa ' . ($student->name ?? 'Earliyanza') . ': Identitas mahasiswa dan KTM berhasil diverifikasi.', $student],
             [5, 'voucher.tambah', 'Menambah voucher ' . ($voucher->code ?? 'HEMAT10'), $voucher],
             [3, 'role.hak_akses', 'Mengubah hak akses role Freelancer Mahasiswa (+1 / −0)', null],
-            [2, 'pengguna.ubah', 'Mengubah data ' . ($pending->name ?? 'Anindya Putri') . ' (phone)', $pending],
+            [2, 'pengguna.ubah', 'Mengubah data ' . ($pending->name ?? 'Dinda Pratiwi') . ' (phone)', $pending],
             [0, 'kategori.ubah', 'Mengubah kategori "' . ($category->nama_kategori ?? 'Desain') . '" (deskripsi diperbarui)', $category],
         ];
 
         foreach ($entries as [$daysAgo, $action, $description, $target]) {
             $at = now()->subDays($daysAgo)->setTime(9 + $daysAgo % 6, 15);
+            $at = $at->min(now()); // entri hari ini tidak boleh berada di masa depan
 
             AdminLog::create([
                 'admin_id'    => $admin->id,

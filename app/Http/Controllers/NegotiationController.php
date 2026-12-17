@@ -109,28 +109,8 @@ class NegotiationController extends Controller
         foreach ($orders as $order) {
             $offers = $order->negotiations->sortBy('created_at');
 
-            $order->setAttribute(
-                'latest_offer',
-                $offers->last()
-            );
-
-            if ($offers->contains(
-                fn ($offer) => $offer->status === Negotiation::STATUS_ACCEPTED
-            )) {
-                $overallStatus = 'disepakati';
-            } elseif ($offers->contains(
-                fn ($offer) => $offer->status === Negotiation::STATUS_PENDING
-            )) {
-                $overallStatus = 'berlangsung';
-            } elseif ($offers->contains(
-                fn ($offer) => $offer->status === Negotiation::STATUS_REJECTED
-            )) {
-                $overallStatus = 'tidak_sepakat';
-            } else {
-                $overallStatus = 'ditarik';
-            }
-
-            $order->setAttribute('negotiation_status', $overallStatus);
+            $order->setAttribute('latest_offer', $offers->last());
+            $order->setAttribute('negotiation_status', $this->overallStatus($offers));
         }
 
         return view('negotiations.index', compact(
@@ -170,19 +150,7 @@ class NegotiationController extends Controller
     {
         $user = $request->user();
 
-        $data = $request->validate([
-            'harga_tawar' => [
-                'required',
-                'numeric',
-                'min:1',
-                'max:9999999999.99',
-            ],
-            'catatan' => [
-                'nullable',
-                'string',
-                'max:1000',
-            ],
-        ]);
+        $data = $this->validatedOffer($request);
 
         $negotiation = DB::transaction(function () use (
             $order,
@@ -289,110 +257,76 @@ class NegotiationController extends Controller
     /**
      * Menyetujui, menolak, atau mengubah penawaran.
      */
-    public function update(
-        Request $request,
-        Negotiation $negotiation
-    ) {
-        $user = $request->user();
-
+    public function update(Request $request, Negotiation $negotiation)
+    {
         $action = $request->input('action', 'edit');
 
         if (in_array($action, ['accept', 'reject'], true)) {
-            $result = DB::transaction(function () use (
-                $negotiation,
-                $user,
-                $action
-            ) {
-                $offer = Negotiation::lockForUpdate()
-                    ->findOrFail($negotiation->id);
-
-                $order = Order::with([
-                    'service',
-                    'payment',
-                ])->lockForUpdate()->findOrFail($offer->order_id);
-
-                $this->assertCanNegotiate($order, $user);
-
-                abort_unless(
-                    $offer->isPending(),
-                    422,
-                    'Penawaran ini sudah diproses.'
-                );
-
-                abort_if(
-                    $offer->isOwnedBy($user),
-                    403,
-                    'Kamu tidak dapat memproses penawaran sendiri.'
-                );
-
-                if ($action === 'accept') {
-                    $offer->update([
-                        'status' => Negotiation::STATUS_ACCEPTED,
-                    ]);
-
-                    // Harga final mengikuti harga yang disepakati.
-                    $order->update([
-                        'harga_final' => $offer->harga_tawar,
-                    ]);
-
-                    // Penawaran aktif lainnya menjadi tidak berlaku.
-                    $order->negotiations()
-                        ->where('id', '!=', $offer->id)
-                        ->where('status', Negotiation::STATUS_PENDING)
-                        ->update([
-                            'status' => Negotiation::STATUS_WITHDRAWN,
-                        ]);
-
-                    // Nominal tagihan diselaraskan oleh modul Pembayaran (PBI-13) lewat event,
-                    // di dalam transaksi yang sama agar harga pesanan & tagihan tetap konsisten.
-                    NegotiationAccepted::dispatch($order, $offer);
-                } else {
-                    $offer->update([
-                        'status' => Negotiation::STATUS_REJECTED,
-                    ]);
-                }
-
-                return [
-                    'offer' => $offer,
-                    'order' => $order,
-                ];
-            });
-
-            $offer = $result['offer'];
-            $order = $result['order'];
-
-            $accepted = $action === 'accept';
-
-            $this->notifier->send(
-                (int) $offer->pengaju_id,
-                $accepted ? 'negosiasi_disepakati' : 'negosiasi_ditolak',
-                $accepted ? 'Penawaran disepakati' : 'Penawaran ditolak',
-                $accepted
-                    ? 'Penawaran harga Rp' .
-                        number_format((float) $offer->harga_tawar, 0, ',', '.') .
-                        ' telah disepakati. Silakan lanjutkan ke pembayaran.'
-                    : 'Penawaran harga yang kamu ajukan ditolak. Kamu masih dapat mengajukan tawaran baru.',
-                [
-                    'order_id' => $order->id,
-                    'negotiation_id' => $offer->id,
-                ]
-            );
-
-            return redirect()
-                ->route('negotiations.show', $offer)
-                ->with(
-                    'success',
-                    $accepted
-                        ? 'Penawaran berhasil disepakati.'
-                        : 'Penawaran berhasil ditolak.'
-                );
+            return $this->respond($request->user(), $negotiation, $action === 'accept');
         }
 
-        abort_unless(
-            $action === 'edit',
-            422,
-            'Aksi negosiasi tidak valid.'
+        abort_unless($action === 'edit', 422, 'Aksi negosiasi tidak valid.');
+
+        return $this->revise($request, $negotiation);
+    }
+
+    /** Pihak lawan menyetujui atau menolak penawaran. */
+    private function respond(User $user, Negotiation $negotiation, bool $accepted)
+    {
+        [$offer, $order] = DB::transaction(function () use ($negotiation, $user, $accepted) {
+            [$offer, $order] = $this->lockOffer($negotiation);
+
+            $this->assertCanNegotiate($order, $user);
+            abort_unless($offer->isPending(), 422, 'Penawaran ini sudah diproses.');
+            abort_if($offer->isOwnedBy($user), 403, 'Kamu tidak dapat memproses penawaran sendiri.');
+
+            $accepted ? $this->accept($offer, $order) : $offer->update(['status' => Negotiation::STATUS_REJECTED]);
+
+            return [$offer, $order];
+        });
+
+        $this->notifyDecision($offer, $order, $accepted);
+
+        return redirect()
+            ->route('negotiations.show', $offer)
+            ->with('success', $accepted ? 'Penawaran berhasil disepakati.' : 'Penawaran berhasil ditolak.');
+    }
+
+    private function accept(Negotiation $offer, Order $order): void
+    {
+        $offer->update(['status' => Negotiation::STATUS_ACCEPTED]);
+
+        // Harga final mengikuti harga yang disepakati.
+        $order->update(['harga_final' => $offer->harga_tawar]);
+
+        // Penawaran aktif lainnya menjadi tidak berlaku.
+        $order->negotiations()
+            ->where('id', '!=', $offer->id)
+            ->where('status', Negotiation::STATUS_PENDING)
+            ->update(['status' => Negotiation::STATUS_WITHDRAWN]);
+
+        // Nominal tagihan diselaraskan oleh modul Pembayaran (PBI-13) lewat event,
+        // di dalam transaksi yang sama agar harga pesanan & tagihan tetap konsisten.
+        NegotiationAccepted::dispatch($order, $offer);
+    }
+
+    private function notifyDecision(Negotiation $offer, Order $order, bool $accepted): void
+    {
+        $this->notifier->send(
+            (int) $offer->pengaju_id,
+            $accepted ? 'negosiasi_disepakati' : 'negosiasi_ditolak',
+            $accepted ? 'Penawaran disepakati' : 'Penawaran ditolak',
+            $accepted
+                ? 'Penawaran harga '.$this->rupiah($offer->harga_tawar).' telah disepakati. Silakan lanjutkan ke pembayaran.'
+                : 'Penawaran harga yang kamu ajukan ditolak. Kamu masih dapat mengajukan tawaran baru.',
+            ['order_id' => $order->id, 'negotiation_id' => $offer->id]
         );
+    }
+
+    /** Pengaju mengubah penawarannya yang masih menunggu. */
+    private function revise(Request $request, Negotiation $negotiation)
+    {
+        $user = $request->user();
 
         $negotiation->load('order.service', 'order.payment');
 
@@ -413,19 +347,7 @@ class NegotiationController extends Controller
             $user
         );
 
-        $data = $request->validate([
-            'harga_tawar' => [
-                'required',
-                'numeric',
-                'min:1',
-                'max:9999999999.99',
-            ],
-            'catatan' => [
-                'nullable',
-                'string',
-                'max:1000',
-            ],
-        ]);
+        $data = $this->validatedOffer($request);
 
         $negotiation->update([
             'harga_tawar' => $data['harga_tawar'],
@@ -454,6 +376,40 @@ class NegotiationController extends Controller
             ->with('success', 'Penawaran berhasil diperbarui.');
     }
 
+    /** Kunci penawaran beserta pesanannya selama transaksi berjalan. */
+    private function lockOffer(Negotiation $negotiation): array
+    {
+        $offer = Negotiation::lockForUpdate()->findOrFail($negotiation->id);
+        $order = Order::with(['service', 'payment'])->lockForUpdate()->findOrFail($offer->order_id);
+
+        return [$offer, $order];
+    }
+
+    private function validatedOffer(Request $request): array
+    {
+        return $request->validate([
+            'harga_tawar' => ['required', 'numeric', 'min:1', 'max:9999999999.99'],
+            'catatan' => ['nullable', 'string', 'max:1000'],
+        ]);
+    }
+
+    private function rupiah($amount): string
+    {
+        return 'Rp'.number_format((float) $amount, 0, ',', '.');
+    }
+
+    private function overallStatus($offers): string
+    {
+        $has = fn (string $status) => $offers->contains(fn ($offer) => $offer->status === $status);
+
+        return match (true) {
+            $has(Negotiation::STATUS_ACCEPTED) => 'disepakati',
+            $has(Negotiation::STATUS_PENDING) => 'berlangsung',
+            $has(Negotiation::STATUS_REJECTED) => 'tidak_sepakat',
+            default => 'ditarik',
+        };
+    }
+
     /**
      * Menarik penawaran sendiri.
      * Riwayat tetap disimpan, tidak dihapus permanen.
@@ -464,17 +420,8 @@ class NegotiationController extends Controller
     ) {
         $user = $request->user();
 
-        $result = DB::transaction(function () use (
-            $negotiation,
-            $user
-        ) {
-            $offer = Negotiation::lockForUpdate()
-                ->findOrFail($negotiation->id);
-
-            $order = Order::with([
-                'service',
-                'payment',
-            ])->lockForUpdate()->findOrFail($offer->order_id);
+        $result = DB::transaction(function () use ($negotiation, $user) {
+            [$offer, $order] = $this->lockOffer($negotiation);
 
             $this->assertCanNegotiate($order, $user);
 

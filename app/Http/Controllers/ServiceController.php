@@ -9,7 +9,7 @@ use Illuminate\Http\Request;
 
 /**
  * ServiceController – PBI-04 Manajemen Jasa (FR-10)
- * PIC: Anindya Putri Prameswari
+ * PIC: Earliyanza
  *
  * Penyedia mengelola jasanya sendiri: daftar + filter status (p04-1),
  * tambah/ubah dengan pratinjau kartu (p04-2), hapus dengan konfirmasi (p04-3),
