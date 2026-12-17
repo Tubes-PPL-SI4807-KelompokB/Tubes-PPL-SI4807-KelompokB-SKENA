@@ -248,7 +248,7 @@
     <div class="dialog logout" role="alertdialog" aria-modal="true" aria-labelledby="logoutTitle" aria-describedby="logoutDesc">
         <span class="di"><svg class="ic" style="width:24px;height:24px" aria-hidden="true"><use href="#i-out"/></svg></span>
         <h2 id="logoutTitle">Yakin Ingin Keluar?</h2>
-        <p id="logoutDesc">Kamu bisa masuk lagi kapan saja menggunakan email kampus aktif.</p>
+        <p id="logoutDesc">Kamu bisa masuk lagi kapan saja menggunakan emailmu.</p>
 
         <div class="lo-card">
             <div class="lo-user">
