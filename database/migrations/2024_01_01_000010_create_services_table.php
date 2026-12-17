@@ -9,13 +9,21 @@ return new class extends Migration {
     {
         Schema::create('services', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('provider_id')->constrained('users')->cascadeOnDelete();
-            $table->foreignId('category_id')->constrained('service_categories')->restrictOnDelete();
-            $table->string('judul', 255);
+
+            $table->foreignId('provider_id')
+                ->constrained('users')
+                ->restrictOnDelete();
+
+            $table->foreignId('category_id')
+                ->constrained('service_categories')
+                ->restrictOnDelete();
+
+            $table->string('judul', 150);
             $table->text('deskripsi');
             $table->decimal('harga', 12, 2);
-            $table->unsignedInteger('durasi')->comment('Estimasi lama pengerjaan dalam hari');
+            $table->string('durasi', 100);
             $table->enum('status', ['aktif', 'nonaktif'])->default('aktif');
+
             $table->timestamps();
 
             $table->index(['provider_id', 'status']);
