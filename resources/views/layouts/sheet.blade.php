@@ -126,6 +126,7 @@
                 {!! $navItem('Request Saya', 'assignment', route('requests.index'), request()->routeIs('requests.*')) !!}
                 {!! $navItem('Pesanan', 'receipt_long', route('orders.index'), request()->routeIs('orders.*')) !!}
                 {!! $navItem('Pembayaran', 'payments', route('payments.index'), request()->routeIs('payments.*')) !!}
+                {!! $navItem('Status Pengerjaan', 'pending_actions', route('work-progress.index'), request()->routeIs('work-progress.*')) !!}
                 {!! $navItem('Chat', 'chat_bubble', route('messages.index'), request()->routeIs('messages.*'), $chatUnread) !!}
                 {!! $navItem('Ulasan', 'reviews', route('reviews.index'), request()->routeIs('reviews.*')) !!}
 
