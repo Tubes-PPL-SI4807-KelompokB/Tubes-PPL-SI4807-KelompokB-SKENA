@@ -21,6 +21,7 @@ class NegotiationController extends Controller
      * Dashboard daftar seluruh negosiasi pengguna.
      * PBI-12: p12-1
      */
+    
     public function dashboard(Request $request)
     {
         $user = $request->user();
@@ -44,8 +45,27 @@ class NegotiationController extends Controller
 
         $search = trim((string) $request->query('q', ''));
 
+        // Tampilkan riwayat negosiasi dan pesanan yang belum memulai negosiasi.
         $query = Order::query()
-            ->whereHas('negotiations')
+            ->where(function ($q) {
+                $q->whereHas('negotiations')
+                    ->orWhere(function ($q) {
+                        $q->whereIn('status', [
+                            Order::DIKERJAKAN,
+                            Order::REVISI,
+                        ])
+                        ->whereDoesntHave('negotiations')
+                        ->where(function ($payment) {
+                            $payment->whereDoesntHave('payment')
+                                ->orWhereHas('payment', function ($p) {
+                                    $p->whereIn('status', [
+                                        Payment::STATUS_MENUNGGU_PEMBAYARAN,
+                                        Payment::STATUS_DITOLAK,
+                                    ]);
+                                });
+                        });
+                    });
+            })
             ->with([
                 'service:id,judul,provider_id,harga',
                 'service.provider:id,name',
@@ -105,12 +125,16 @@ class NegotiationController extends Controller
             ->paginate(9)
             ->withQueryString();
 
-        // Informasi penawaran terakhir dan status keseluruhan.
+        // Tentukan status dan penawaran terakhir setiap pesanan.
         foreach ($orders as $order) {
             $offers = $order->negotiations->sortBy('created_at');
 
             $order->setAttribute('latest_offer', $offers->last());
-            $order->setAttribute('negotiation_status', $this->overallStatus($offers));
+            if ($offers->isEmpty()) {
+                $order->setAttribute('negotiation_status', 'belum_dimulai');
+            } else {
+                $order->setAttribute('negotiation_status', $this->overallStatus($offers));
+            }
         }
 
         return view('negotiations.index', compact(
@@ -120,6 +144,7 @@ class NegotiationController extends Controller
             'search'
         ));
     }
+
 
     /**
      * Daftar riwayat negosiasi dalam satu pesanan.

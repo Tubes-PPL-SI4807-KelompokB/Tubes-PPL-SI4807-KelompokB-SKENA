@@ -17,6 +17,7 @@
     ];
 
     $tones = [
+        'belum_dimulai' => ['Belum Dimulai', '#EEF4F9', '#346284'],
         'berlangsung' => ['Berlangsung', '#E0ECF6', '#346284'],
         'disepakati' => ['Disepakati', '#DCFCE7', '#047857'],
         'tidak_sepakat' => ['Tidak Sepakat', '#FEE2E2', '#B91C1C'],
@@ -327,7 +328,13 @@
                         <div class="flex gap-2 items-center px-3.5 py-3 rounded-[14px] text-[13px] font-semibold"
                              style="background:{{ $statusBg }};color:{{ $statusColor }}">
 
-                            @if($negotiationStatus === 'berlangsung')
+                            @if($negotiationStatus === 'belum_dimulai')
+
+                                <span class="msr">handshake</span>
+
+                                Belum ada penawaran. Mulai negosiasi harga.
+
+                            @elseif($negotiationStatus === 'berlangsung')
 
                                 <span class="msr">hourglass_top</span>
 
@@ -355,14 +362,24 @@
 
                         </div>
 
-                        {{-- Tombol buka negosiasi --}}
+                        {{-- Tombol negosiasi --}}
                         @if($latestOffer)
 
                             <a href="{{ route('negotiations.show', $latestOffer) }}"
-                               class="h-10 px-[18px] rounded-full bg-tint text-primary border border-tint hover:bg-primary hover:text-white flex items-center justify-center text-[14px] font-semibold transition-colors self-start">
+                            class="h-10 px-[18px] rounded-full bg-tint text-primary border border-tint hover:bg-primary hover:text-white flex items-center justify-center text-[14px] font-semibold transition-colors self-start">
 
                                 <span class="msr mr-1.5">open_in_new</span>
                                 Buka Negosiasi
+
+                            </a>
+
+                        @else
+
+                            <a href="{{ route('orders.negotiations.create', $item) }}"
+                            class="h-10 px-[18px] rounded-full bg-primary hover:bg-primary-hover text-white flex items-center justify-center text-[14px] font-semibold transition-colors self-start">
+
+                                <span class="msr mr-1.5">handshake</span>
+                                Mulai Negosiasi
 
                             </a>
 
