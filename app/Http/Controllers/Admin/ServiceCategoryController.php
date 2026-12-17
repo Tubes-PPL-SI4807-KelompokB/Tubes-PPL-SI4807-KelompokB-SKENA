@@ -13,7 +13,7 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * ServiceCategoryController – PBI-05 Manajemen Kategori Jasa (FR-11)
- * PIC: Anindya Putri Prameswari
+ * PIC: Earliyanza
  *
  * Desain: p05-1 daftar + cari, p05-2 slide-over tambah/ubah,
  * p05-3 hapus (ditolak bila masih dipakai jasa), keadaan kosong, toast.

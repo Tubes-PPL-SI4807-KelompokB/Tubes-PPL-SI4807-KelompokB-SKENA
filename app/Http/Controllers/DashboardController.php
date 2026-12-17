@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Models\Favorite;
+use App\Models\ModerasiKonten;
 use App\Models\Review;
 use App\Models\Service;
 use App\Services\UserDashboard;
@@ -45,12 +47,17 @@ class DashboardController extends Controller
 
         $ratings = Review::visible()
             ->whereIn('reviewed_user_id', $services->pluck('provider_id'))
+            ->whereNotIn('id', ModerasiKonten::hiddenIds('review'))
             ->selectRaw('reviewed_user_id, AVG(rating) as average')
             ->groupBy('reviewed_user_id')
             ->pluck('average', 'reviewed_user_id');
 
+        $favorites = $user
+            ? Favorite::where('user_id', $user->id)->pluck('id', 'service_id')
+            : collect();
+
         $services = $services
-            ->map(function (Service $s) use ($images, $ratings) {
+            ->map(function (Service $s) use ($images, $ratings, $favorites) {
                 $catName = $s->category?->nama_kategori ?? 'Lainnya';
                 $img = collect($images)->first(fn ($file, $key) => Str::contains(Str::lower($catName), $key), 'jasa-ppt.jpg');
 
@@ -63,6 +70,8 @@ class DashboardController extends Controller
                     $s->formatted_harga,
                     $img,
                     route('requests.create', ['service_id' => $s->id]),
+                    $s->id,
+                    $favorites[$s->id] ?? null,
                 ];
             })
             ->all();

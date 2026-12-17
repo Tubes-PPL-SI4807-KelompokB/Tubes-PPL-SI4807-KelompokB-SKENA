@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\ModerasiKonten;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Models\Review;
@@ -109,7 +110,8 @@ class UserDashboard
 
     private function ratingCard(): array
     {
-        $reviews = Review::visible()->where('reviewed_user_id', $this->user->id);
+        $reviews = Review::visible()->where('reviewed_user_id', $this->user->id)
+            ->whereNotIn('id', ModerasiKonten::hiddenIds('review'));
         $count = (clone $reviews)->count();
         $value = $count ? number_format((float) $reviews->avg('rating'), 1) : '–';
 

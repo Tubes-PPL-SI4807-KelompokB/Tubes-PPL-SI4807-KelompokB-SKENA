@@ -182,7 +182,7 @@
                             <span class="rate"><span>Belum ada ulasan</span></span>
                         @endif
                     </div>
-                    <h3>{{ $s['title'] }}</h3>
+                    <h3><a href="{{ route('services.show', $s['id']) }}">{{ $s['title'] }}</a></h3>
                     <div class="prov"><i>{{ mb_substr($s['provider'], 0, 1) }}</i>{{ $s['provider'] }}</div>
                     <div class="buy">
                         <div><small>{{ $s['priceLabel'] }}</small><b>{{ $s['price'] }}@if($s['unit'])<em>{{ $s['unit'] }}</em>@endif</b></div>

@@ -68,12 +68,12 @@ class UserSeeder extends Seeder
             ]
         );
 
-        // 3. Akun Freelancer Mahasiswa (Menunggu Verifikasi KTM) - Anindya
+        // 3. Akun Freelancer Mahasiswa (Menunggu Verifikasi KTM) - Dinda
         $freelancer2 = User::updateOrCreate(
-            ['email' => 'anindya@student.telkomuniversity.ac.id'],
+            ['email' => 'dinda@student.telkomuniversity.ac.id'],
             [
                 'role_id' => $freelancerRole?->id,
-                'name' => 'Anindya Putri',
+                'name' => 'Dinda Pratiwi',
                 'password' => Hash::make('password123'),
                 'phone' => '082198765432',
                 'status' => 'active',
