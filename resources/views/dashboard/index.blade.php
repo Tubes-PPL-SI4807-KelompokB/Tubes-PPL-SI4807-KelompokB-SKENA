@@ -3,8 +3,7 @@
 
 {{--
     TIM-C Dashboard Mahasiswa — persis Claude Design "Dashboard Page" (tc-1).
-    Ringkasan, rekomendasi, dan aktivitas pesanan masih DATA CONTOH dari desain
-    (tabel services/orders belum terisi; lihat DashboardController).
+    Ringkasan dan aktivitas pesanan berasal dari App\Services\UserDashboard.
 --}}
 
 @php
@@ -15,6 +14,7 @@
         'Revisi Klien' => ['#FEF3C7', '#B45309', '#F59E0B'],
         'Selesai'      => ['#DCFCE7', '#047857', '#10B981'],
         'Menunggu'     => ['#EEF4F9', '#475569', '#64748B'],
+        'Dibatalkan'   => ['#F1F5F9', '#475569', '#94A3B8'],
     ];
     $kicker = 'text-[11px] leading-[1.2] font-bold tracking-[0.06em] text-primary';
     $h2 = 'mt-2 text-[24px] leading-[1.25] tracking-[-0.01em] font-bold';
@@ -167,18 +167,23 @@
         <a href="{{ route('orders.index') }}" class="text-[14px] font-semibold text-primary hover:text-primary-hover whitespace-nowrap">Lihat Semua Pesanan</a>
     </div>
     <div class="mt-6 bg-white border border-border rounded-3xl shadow-card overflow-hidden">
-        @foreach($orders as $i => [$icon, $title, $meta, $st])
-            @php([$bg, $fg, $dot] = $status[$st])
+        @forelse($orders as $i => $order)
+            @php([$bg, $fg, $dot] = $status[$order['status']] ?? $status['Menunggu'])
             <div class="flex flex-wrap sm:flex-nowrap items-center gap-x-[18px] gap-y-3 px-6 py-[18px] {{ $i ? 'border-t border-border' : '' }}">
-                <span class="w-12 h-12 flex-none rounded-[14px] bg-tint text-primary grid place-items-center"><span class="msr" style="font-size:22px">{{ $icon }}</span></span>
+                <span class="w-12 h-12 flex-none rounded-[14px] bg-tint text-primary grid place-items-center"><span class="msr" style="font-size:22px">{{ $order['icon'] }}</span></span>
                 <div class="flex-1 min-w-0">
-                    <div class="text-[16px] leading-[1.3] font-semibold">{{ $title }}</div>
-                    <div class="mt-0.5 text-[13px] leading-[1.45] text-on-surface-muted">{{ $meta }}</div>
+                    <div class="text-[16px] leading-[1.3] font-semibold">{{ $order['title'] }}</div>
+                    <div class="mt-0.5 text-[13px] leading-[1.45] text-on-surface-muted">{{ $order['meta'] }}</div>
                 </div>
-                <span class="h-8 px-3.5 rounded-full flex items-center gap-2 text-[14px] font-semibold whitespace-nowrap" style="background:{{ $bg }};color:{{ $fg }}"><span class="w-[7px] h-[7px] rounded-full" style="background:{{ $dot }}"></span>{{ $st }}</span>
-                <a href="{{ route('orders.index') }}" class="circ" aria-label="Buka pesanan {{ $title }}"><span class="msr">arrow_outward</span></a>
+                <span class="h-8 px-3.5 rounded-full flex items-center gap-2 text-[14px] font-semibold whitespace-nowrap" style="background:{{ $bg }};color:{{ $fg }}"><span class="w-[7px] h-[7px] rounded-full" style="background:{{ $dot }}"></span>{{ $order['status'] }}</span>
+                <a href="{{ $order['url'] }}" class="circ" aria-label="Buka pesanan {{ $order['title'] }}"><span class="msr">arrow_outward</span></a>
             </div>
-        @endforeach
+        @empty
+            <div class="px-6 py-10 text-center">
+                <div class="text-[16px] font-semibold">Belum ada aktivitas pesanan</div>
+                <p class="mt-1 text-[14px] text-on-surface-muted">Ajukan request dari halaman Jelajahi Jasa, lalu pesananmu akan tampil di sini.</p>
+            </div>
+        @endforelse
     </div>
     @endauth
 </div>
