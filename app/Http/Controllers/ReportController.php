@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Controllers\Controller;
+use App\Models\Report;
 use Illuminate\Http\Request;
+use App\Http\Requests\ReportRequest;
+use Illuminate\Support\Facades\Auth;
 
 /**
  * ReportController – PBI-18
@@ -11,10 +13,12 @@ use Illuminate\Http\Request;
  */
 class ReportController extends Controller
 {
-    /** PBI-18 – daftar */
+    /** PBI-18 – daftar laporan milik pengguna */
     public function index()
     {
-        $reports = Report::latest()->paginate(10);
+        $reports = Report::where('reporter_id', Auth::id())
+            ->latest()
+            ->paginate(10);
 
         return view('reports.index', compact('reports'));
     }
@@ -25,10 +29,17 @@ class ReportController extends Controller
         return view('reports.create');
     }
 
-    /** PBI-18 – simpan */
-    public function store(Request $request)
+    /** PBI-18 – simpan laporan */
+    public function store(ReportRequest $request)
     {
-        Report::create([]);
+        Report::create([
+            'reporter_id' => Auth::id(),
+            'content_type' => $request->validated('content_type'),
+            'content_id' => $request->validated('content_id'),
+            'reason' => $request->validated('reason'),
+            'description' => $request->validated('description'),
+            'status' => 'baru',
+        ]);
 
         return redirect()
             ->route('reports.index')
@@ -38,7 +49,8 @@ class ReportController extends Controller
     /** PBI-18 – detail */
     public function show($id)
     {
-        $report = Report::findOrFail($id);
+        $report = Report::where('reporter_id', Auth::id())
+            ->findOrFail($id);
 
         return view('reports.show', compact('report'));
     }
@@ -46,17 +58,26 @@ class ReportController extends Controller
     /** PBI-18 – form edit */
     public function edit($id)
     {
-        $report = Report::findOrFail($id);
+        $report = Report::where('reporter_id', Auth::id())
+            ->findOrFail($id);
 
         return view('reports.edit', compact('report'));
     }
 
     /** PBI-18 – update */
-    public function update(Request $request, $id)
+    public function update(ReportRequest $request, $id)
     {
-        $report = Report::findOrFail($id);
+        $report = Report::where('reporter_id', Auth::id())
+            ->findOrFail($id);
 
-        $report->touch();
+        $report->update(
+            $request->safe()->only([
+                'content_type',
+                'content_id',
+                'reason',
+                'description',
+            ])
+        );
 
         return redirect()
             ->route('reports.index')
@@ -66,7 +87,8 @@ class ReportController extends Controller
     /** PBI-18 – hapus */
     public function destroy($id)
     {
-        $report = Report::findOrFail($id);
+        $report = Report::where('reporter_id', Auth::id())
+            ->findOrFail($id);
 
         $report->delete();
 
