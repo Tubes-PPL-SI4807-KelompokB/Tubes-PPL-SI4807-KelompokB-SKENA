@@ -6,6 +6,7 @@ use Tests\TestCase;
 use App\Models\User;
 use App\Models\Report;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\Test;
 
 class ReportTest extends TestCase
 {
@@ -20,22 +21,28 @@ class ReportTest extends TestCase
         return User::create([
             'name'              => "Mahasiswa {$this->seq}",
             'email'             => "mhs{$this->seq}@student.telkomuniversity.ac.id",
-            'password'          => 'password123',
+            'password'          => bcrypt('password123'),
             'email_verified_at' => now(),
         ]);
     }
 
-    private function makeReport(): Report
+    private function makeReport(User $user): Report
     {
-        return Report::create([]);
+        return Report::create([
+            'reporter_id'  => $user->id,
+            'content_type' => 'review',
+            'content_id'   => 1,
+            'reason'       => 'Konten tidak sesuai',
+            'description'  => 'Laporan untuk pengujian.',
+            'status'       => 'baru',
+        ]);
     }
 
-
+    #[Test]
     public function user_can_view_reports(): void
     {
         $user = $this->makeUser();
-
-        $report = $this->makeReport();
+        $report = $this->makeReport($user);
 
         $response = $this->actingAs($user)
             ->get(route('reports.index'));
@@ -44,7 +51,7 @@ class ReportTest extends TestCase
         $response->assertSee($report->id);
     }
 
-
+    #[Test]
     public function user_can_view_create_report_page(): void
     {
         $user = $this->makeUser();
@@ -56,25 +63,32 @@ class ReportTest extends TestCase
         $response->assertViewIs('reports.create');
     }
 
-
+    #[Test]
     public function user_can_create_report(): void
     {
         $user = $this->makeUser();
 
         $response = $this->actingAs($user)
-            ->post(route('reports.store'));
+            ->post(route('reports.store'), [
+                'content_type' => 'review',
+                'content_id'   => 1,
+                'reason'       => 'Konten tidak sesuai',
+                'description'  => 'Laporan untuk pengujian.',
+            ]);
 
         $response->assertRedirect(route('reports.index'));
 
-        $this->assertDatabaseCount('reports', 1);
+        $this->assertDatabaseHas('reports', [
+            'reporter_id' => $user->id,
+            'reason'      => 'Konten tidak sesuai',
+        ]);
     }
 
-
+    #[Test]
     public function user_can_view_report_detail(): void
     {
         $user = $this->makeUser();
-
-        $report = $this->makeReport();
+        $report = $this->makeReport($user);
 
         $response = $this->actingAs($user)
             ->get(route('reports.show', $report->id));
@@ -84,12 +98,11 @@ class ReportTest extends TestCase
         $response->assertSee($report->id);
     }
 
-
+    #[Test]
     public function user_can_view_edit_report_page(): void
     {
         $user = $this->makeUser();
-
-        $report = $this->makeReport();
+        $report = $this->makeReport($user);
 
         $response = $this->actingAs($user)
             ->get(route('reports.edit', $report->id));
@@ -98,35 +111,33 @@ class ReportTest extends TestCase
         $response->assertViewIs('reports.edit');
     }
 
-
+    #[Test]
     public function user_can_update_report(): void
     {
         $user = $this->makeUser();
-
-        $report = $this->makeReport();
-
-        $oldUpdatedAt = $report->updated_at;
-
-        $this->travel(1)->seconds();
+        $report = $this->makeReport($user);
 
         $response = $this->actingAs($user)
-            ->put(route('reports.update', $report->id));
+            ->put(route('reports.update', $report->id), [
+                'content_type' => 'review',
+                'content_id'   => 1,
+                'reason'       => 'Alasan diperbarui',
+                'description'  => 'Deskripsi diperbarui.',
+            ]);
 
         $response->assertRedirect(route('reports.index'));
 
-        $report->refresh();
-
-        $this->assertTrue(
-            $report->updated_at->greaterThan($oldUpdatedAt)
-        );
+        $this->assertDatabaseHas('reports', [
+            'id'     => $report->id,
+            'reason' => 'Alasan diperbarui',
+        ]);
     }
 
-
+    #[Test]
     public function user_can_delete_report(): void
     {
         $user = $this->makeUser();
-
-        $report = $this->makeReport();
+        $report = $this->makeReport($user);
 
         $response = $this->actingAs($user)
             ->delete(route('reports.destroy', $report->id));
@@ -138,7 +149,7 @@ class ReportTest extends TestCase
         ]);
     }
 
-
+    #[Test]
     public function guest_cannot_access_reports(): void
     {
         $response = $this->get(route('reports.index'));
@@ -146,7 +157,7 @@ class ReportTest extends TestCase
         $response->assertRedirect(route('login'));
     }
 
-
+    #[Test]
     public function user_cannot_view_nonexistent_report(): void
     {
         $user = $this->makeUser();
@@ -157,7 +168,7 @@ class ReportTest extends TestCase
         $response->assertNotFound();
     }
 
-
+    #[Test]
     public function user_cannot_edit_nonexistent_report(): void
     {
         $user = $this->makeUser();
@@ -168,7 +179,7 @@ class ReportTest extends TestCase
         $response->assertNotFound();
     }
 
-
+    #[Test]
     public function user_cannot_delete_nonexistent_report(): void
     {
         $user = $this->makeUser();
