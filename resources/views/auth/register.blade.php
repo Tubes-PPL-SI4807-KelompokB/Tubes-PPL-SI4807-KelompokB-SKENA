@@ -3,11 +3,10 @@
 
 {{--
     TIM-A Registrasi Akun (FR-01) — persis Claude Design "TIM-A Registrasi" (ta-1).
-    Setelah daftar: verifikasi email kampus (ta-2, auth/verify) lalu berhasil/gagal (ta-3).
 --}}
 
 @php
-    $val = fn ($f) => old($f, $draft[$f] ?? '');
+    $val = fn ($f) => old($f);
     $err = fn ($f) => $errors->has($f) ? 'true' : 'false';
 @endphp
 
@@ -35,11 +34,11 @@
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-card-gap">
                 <div class="fld">
-                    <label for="email">Email Kampus</label>
+                    <label for="email">Email</label>
                     <input id="email" name="email" type="email" class="inp" value="{{ $val('email') }}" required maxlength="255"
-                           autocomplete="email" inputmode="email" placeholder="nama@student.telkomuniversity.ac.id"
+                           autocomplete="email" inputmode="email" placeholder="nama@email.com"
                            aria-describedby="email-err" aria-invalid="{{ $err('email') }}"
-                           data-msg-required="Masukkan email kampus kamu." data-msg-type="Tulis email lengkap, misalnya nama@student.telkomuniversity.ac.id.">
+                           data-msg-required="Masukkan email kamu." data-msg-type="Tulis email lengkap, misalnya nama@email.com.">
                     <p class="err" id="email-err" @unless($errors->has('email')) hidden @endunless><span data-err-text>{{ $errors->first('email') }}</span></p>
                 </div>
                 <div class="fld">

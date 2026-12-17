@@ -3,7 +3,6 @@
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisterController;
-use App\Http\Controllers\Auth\VerificationController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ExperienceController;
@@ -29,6 +28,7 @@ use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\AdminLogController;
 use App\Http\Controllers\Admin\ModerasiKontenController;
+use App\Http\Controllers\Admin\ReportController as AdminReportController;
 use App\Http\Controllers\Admin\ServiceCategoryController;
 use App\Http\Controllers\Admin\VoucherController;
 
@@ -42,7 +42,6 @@ use App\Http\Controllers\Admin\VoucherController;
 Route::middleware('guest')->group(function () {
     Route::get('/register', [RegisterController::class, 'showRegistrationForm'])->name('register'); // FR-01
     Route::post('/register', [RegisterController::class, 'register']);
-    Route::get('/register/email-tidak-valid', [VerificationController::class, 'invalidEmail'])->name('register.email-invalid'); // TIM-A ta-3
     Route::get('/login', [LoginController::class, 'showLoginForm'])->name('login');                 // FR-02
     Route::post('/login', [LoginController::class, 'login']);
 });
@@ -57,10 +56,6 @@ Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
 
 // ── Authenticated ──────────────────────────────────────────────────────────
 Route::middleware('auth')->group(function () {
-    Route::get('/verifikasi', [VerificationController::class, 'notice'])->name('verification.notice');           // TIM-A ta-2
-    Route::post('/verifikasi', [VerificationController::class, 'verify'])->name('verification.verify');
-    Route::post('/verifikasi/kirim-ulang', [VerificationController::class, 'resend'])->middleware('throttle:6,1')->name('verification.resend');
-    Route::get('/verifikasi/berhasil', [VerificationController::class, 'done'])->name('verification.done');      // TIM-A ta-3
     Route::get('/transaksi', [TransactionDashboardController::class, 'index'])->name('transactions.index');          // FR-04
     Route::get('/transaksi/unduh', [TransactionDashboardController::class, 'export'])->name('transactions.export');   // FR-04
     Route::resource('profile', ProfileController::class)->only(['index', 'edit', 'update']);        // PBI-01
@@ -101,7 +96,7 @@ Route::middleware('auth')->group(function () {
     Route::resource('reviews', ReviewController::class)->only(['index', 'store', 'update', 'destroy'])
         ->middlewareFor(['store', 'update'], 'verified.student');                                   // PBI-16
     Route::resource('notifications', NotificationController::class)->only(['index', 'update']);    // PBI-17
-    Route::resource('reports', ReportController::class)->only(['index', 'create', 'store']);       // PBI-18
+    Route::resource('reports', ReportController::class);                                           // PBI-18
 });
 
 // ── Admin ──────────────────────────────────────────────────────────────────
@@ -115,5 +110,5 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::resource('moderasi', ModerasiKontenController::class);                                  // PBI-03
     Route::resource('categories', ServiceCategoryController::class);                               // PBI-05
     Route::resource('vouchers', VoucherController::class);                                         // PBI-09
-    Route::resource('reports', ReportController::class);                                           // PBI-18
+    Route::resource('reports', AdminReportController::class)->only(['index', 'show', 'update']);   // PBI-18
 });

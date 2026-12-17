@@ -21,21 +21,12 @@ class AuthTest extends TestCase
     }
 
     #[Test]
-    public function mahasiswa_dapat_mendaftar_dengan_email_kampus(): void
+    public function pendaftar_dapat_memakai_email_apa_saja_tanpa_verifikasi(): void
     {
-        $this->register()->assertRedirect(route('verification.notice'));
+        $this->register(['email' => 'orang@gmail.com'])->assertRedirect(route('dashboard'));
 
         $this->assertAuthenticated();
-        $this->assertSame('unverified', User::sole()->student_verification_status);
-    }
-
-    #[Test]
-    public function email_di_luar_kampus_ditolak(): void
-    {
-        $this->register(['email' => 'orang@gmail.com'])->assertRedirect(route('register.email-invalid'));
-
-        $this->assertGuest();
-        $this->assertSame(0, User::count());
+        $this->assertSame('orang@gmail.com', User::sole()->email);
     }
 
     #[Test]
