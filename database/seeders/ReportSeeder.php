@@ -20,14 +20,14 @@ class ReportSeeder extends Seeder
         foreach ($users->take(5) as $user) {
             Report::firstOrCreate(
                 [
-                    'user_id' => $user->id,
+                    'reporter_id'  => $user->id,
                     'content_type' => 'review',
-                    'content_id' => 1,
-                    'reason' => 'Konten tidak sesuai',
+                    'content_id'   => 1,
+                    'reason'       => 'Konten tidak sesuai',
                 ],
                 [
                     'description' => 'Laporan dibuat untuk kebutuhan pengujian.',
-                    'status' => 'baru',
+                    'status'      => 'baru',
                 ]
             );
         }
