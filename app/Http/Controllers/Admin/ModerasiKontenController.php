@@ -46,7 +46,13 @@ class ModerasiKontenController extends Controller
             'search'  => $search,
             'counts'  => $counts,
             'total'   => $counts->sum(),
-            'reports' => $this->reportOptions(),
+            'latestIds' => ModerasiKonten::latestPerContent()->pluck('id')->flip(),
+            'reports' => $this->reportOptions(
+                $items->pluck('report_id')->push(
+                    ModerasiKonten::whereKey((int) $request->query('ubah'))->value('report_id'),
+                    (int) $request->old('report_id'),
+                )->filter()->unique()
+            ),
         ]);
     }
 
@@ -98,19 +104,25 @@ class ModerasiKontenController extends Controller
             'content' => $content,
             'summary' => ModerasiKonten::describe($content, $moderasi->content_type),
             'history' => $history,
-            'latest'  => ! ModerasiKonten::where('content_type', $moderasi->content_type)
-                ->where('content_id', $moderasi->content_id)
-                ->where('id', '>', $moderasi->id)->exists(),
+            'latest'  => $moderasi->isLatest(),
         ]);
     }
 
     public function edit(ModerasiKonten $moderasi)
     {
+        if (! $moderasi->isLatest()) {
+            return $this->rejectOutdated($moderasi);
+        }
+
         return redirect()->route('admin.moderasi.index', ['ubah' => $moderasi->id]);
     }
 
     public function update(ModerasiKontenRequest $request, ModerasiKonten $moderasi)
     {
+        if (! $moderasi->isLatest()) {
+            return $this->rejectOutdated($moderasi);
+        }
+
         $data = $request->validated();
 
         DB::transaction(function () use ($data, $request, $moderasi) {
@@ -148,6 +160,12 @@ class ModerasiKontenController extends Controller
             ->with('success', "Catatan moderasi {$label} dihapus. Riwayatnya tetap ada di Log Admin.");
     }
 
+    private function rejectOutdated(ModerasiKonten $moderasi)
+    {
+        return redirect()->route('admin.moderasi.show', $moderasi)
+            ->with('error', 'Keputusan ini sudah digantikan keputusan yang lebih baru. Ubah keputusan terbarunya, atau tambah keputusan baru.');
+    }
+
     /** Deskripsi untuk admin_logs, mis. 'Memoderasi Jasa #3 → Disembunyikan: "Konten tidak pantas"'. */
     private function describe(ModerasiKonten $item, string $verb): string
     {
@@ -156,13 +174,18 @@ class ModerasiKontenController extends Controller
         return "{$verb} {$item->type_label} #{$item->content_id} → {$item->status_label}{$reason}";
     }
 
-    /** Laporan pengguna yang bisa ditautkan (PBI-18, hanya dibaca). */
-    private function reportOptions()
+    /**
+     * Laporan pengguna yang bisa ditautkan (PBI-18, hanya dibaca): 50 terbaru,
+     * ditambah yang sudah tertaut agar tautannya tidak hilang saat keputusan diubah.
+     */
+    private function reportOptions($linked)
     {
-        return Report::query()
-            ->orderByDesc('id')
-            ->take(50)
-            ->get(['id', 'reason', 'content_type', 'content_id', 'status'])
+        $columns = ['id', 'reason', 'content_type', 'content_id', 'status'];
+
+        return Report::orderByDesc('id')->take(50)->get($columns)
+            ->merge(Report::whereIn('id', $linked)->get($columns))
+            ->sortByDesc('id')
+            ->values()
             ->map(fn ($r) => [
                 'id'    => $r->id,
                 'label' => "#{$r->id} · " . Str::limit((string) $r->reason, 40) . " ({$r->content_type} #{$r->content_id})",

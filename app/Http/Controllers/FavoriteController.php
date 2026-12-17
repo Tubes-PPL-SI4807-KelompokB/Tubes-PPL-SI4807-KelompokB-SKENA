@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\FavoriteRequest;
 use App\Models\Favorite;
+use App\Models\ModerasiKonten;
 use App\Models\ServiceCategory;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -25,6 +26,8 @@ class FavoriteController extends Controller
                 'service.provider:id,name',
             ])
             ->where('user_id', $request->user()->id)
+            // Jasa yang disembunyikan/dihapus moderasi (PBI-03) tidak ditampilkan.
+            ->whereNotIn('service_id', ModerasiKonten::hiddenIds('service'))
             ->when($request->filled('q'), function ($query) use ($request) {
                 $keyword = $request->string('q')->toString();
                 $query->whereHas('service', fn ($service) =>

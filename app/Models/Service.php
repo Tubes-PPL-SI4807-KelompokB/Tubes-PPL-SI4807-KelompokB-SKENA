@@ -116,11 +116,13 @@ class Service extends Model
     }
 
     /**
-     * Scope untuk memfilter jasa yang berstatus aktif
+     * Jasa yang boleh dilihat dan dipesan publik: berstatus aktif dan tidak
+     * disembunyikan/dihapus lewat moderasi admin (PBI-03).
      */
     public function scopeActive($query)
     {
-        return $query->where('status', 'aktif');
+        return $query->where('status', 'aktif')
+            ->whereNotIn($this->qualifyColumn('id'), ModerasiKonten::hiddenIds('service'));
     }
 
     /**

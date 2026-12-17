@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\AdminLog;
 use App\Models\ModerasiKonten;
 use App\Models\Role;
+use App\Models\Report;
 use App\Models\Service;
 use App\Models\ServiceCategory;
 use App\Models\User;
@@ -187,5 +188,49 @@ class ModerasiKontenTest extends TestCase
 
         $this->decide(ModerasiKonten::TAMPIL, null);
         $this->assertSame([], ModerasiKonten::hiddenIds('service')->all());
+    }
+
+    #[Test]
+    public function jasa_yang_disembunyikan_tidak_tampil_di_katalog_dan_tidak_bisa_dipesan(): void
+    {
+        $this->get(route('home'))->assertSee('Desain Poster Acara');
+        $this->decide(ModerasiKonten::DISEMBUNYIKAN);
+
+        $this->get(route('home'))->assertDontSee('Desain Poster Acara');
+        $this->assertFalse(Service::active()->whereKey($this->service->id)->exists());
+
+        $this->decide(ModerasiKonten::TAMPIL);
+        $this->assertTrue(Service::active()->whereKey($this->service->id)->exists());
+    }
+
+    #[Test]
+    public function keputusan_lama_tidak_bisa_diubah(): void
+    {
+        $old = $this->decide(ModerasiKonten::DISEMBUNYIKAN);
+        $this->decide(ModerasiKonten::TAMPIL);
+
+        $this->actingAs($this->admin)->put(route('admin.moderasi.update', $old), [
+            'status' => 'dihapus', 'reason' => 'x',
+        ])->assertRedirect(route('admin.moderasi.show', $old))->assertSessionHas('error');
+
+        $this->assertSame(ModerasiKonten::DISEMBUNYIKAN, $old->fresh()->status);
+    }
+
+    #[Test]
+    public function laporan_lama_yang_tertaut_tetap_ada_di_pilihan(): void
+    {
+        $report = fn () => Report::forceCreate([
+            'reporter_id' => $this->admin->id, 'content_type' => 'service', 'content_id' => $this->service->id,
+            'reason' => 'Laporan', 'status' => 'baru',
+        ]);
+        $first = $report();
+        $this->decide(ModerasiKonten::TAMPIL, extra: ['report_id' => $first->id]);
+        foreach (range(1, 50) as $i) {
+            $report();
+        }
+
+        $options = $this->actingAs($this->admin)->get(route('admin.moderasi.index'))->viewData('reports');
+
+        $this->assertContains($first->id, $options->pluck('id')->all());
     }
 }

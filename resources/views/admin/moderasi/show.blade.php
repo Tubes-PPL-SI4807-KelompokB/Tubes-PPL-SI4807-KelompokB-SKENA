@@ -36,9 +36,11 @@
         <section class="bg-white border border-border rounded-3xl shadow-card p-6 sm:p-8" aria-labelledby="decTitle">
             <div class="flex flex-wrap justify-between items-start gap-3">
                 <h2 id="decTitle" class="text-[18px] font-bold">Keputusan</h2>
-                <a href="{{ route('admin.moderasi.edit', $item) }}" class="h-10 px-4 rounded-full border border-border bg-white text-[14px] font-semibold inline-flex items-center gap-1.5 hover:border-secondary">
+                @if($latest)
+                    <a href="{{ route('admin.moderasi.edit', $item) }}" class="h-10 px-4 rounded-full border border-border bg-white text-[14px] font-semibold inline-flex items-center gap-1.5 hover:border-secondary">
                     <span class="msr" style="font-size:18px" aria-hidden="true">edit</span>Ubah Keputusan
                 </a>
+                @endif
             </div>
             <dl class="mt-4 divide-y divide-border text-[14px]">
                 @foreach([
