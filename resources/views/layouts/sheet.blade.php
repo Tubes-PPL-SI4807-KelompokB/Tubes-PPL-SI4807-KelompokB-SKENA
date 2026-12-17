@@ -129,6 +129,7 @@
                 {!! $navItem('Status Pengerjaan', 'pending_actions', route('work-progress.index'), request()->routeIs('work-progress.*')) !!}
                 {!! $navItem('Chat', 'chat_bubble', route('messages.index'), request()->routeIs('messages.*'), $chatUnread) !!}
                 {!! $navItem('Ulasan', 'reviews', route('reviews.index'), request()->routeIs('reviews.*')) !!}
+                {!! $navItem('Laporan Saya', 'flag', route('reports.index'), request()->routeIs('reports.*')) !!}
 
                 <span class="grp">Toko Saya</span>
                 {!! $navItem('Jasa Saya', 'storefront', route('services.index'), request()->routeIs('services.index', 'services.create', 'services.edit')) !!}

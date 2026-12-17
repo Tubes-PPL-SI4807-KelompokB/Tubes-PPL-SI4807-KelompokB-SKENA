@@ -28,6 +28,7 @@ use App\Http\Controllers\Admin\DashboardAdminController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\AdminLogController;
+use App\Http\Controllers\Admin\ReportController as AdminReportController;
 use App\Http\Controllers\Admin\ModerasiKontenController;
 use App\Http\Controllers\Admin\ServiceCategoryController;
 use App\Http\Controllers\Admin\VoucherController;
@@ -101,7 +102,7 @@ Route::middleware('auth')->group(function () {
     Route::resource('reviews', ReviewController::class)->only(['index', 'store', 'update', 'destroy'])
         ->middlewareFor(['store', 'update'], 'verified.student');                                   // PBI-16
     Route::resource('notifications', NotificationController::class)->only(['index', 'update']);    // PBI-17
-    Route::resource('reports', ReportController::class)->only(['index', 'create', 'store']);       // PBI-18
+    Route::resource('reports', ReportController::class);                                           // PBI-18
 });
 
 // ── Admin ──────────────────────────────────────────────────────────────────
@@ -115,5 +116,5 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::resource('moderasi', ModerasiKontenController::class);                                  // PBI-03
     Route::resource('categories', ServiceCategoryController::class);                               // PBI-05
     Route::resource('vouchers', VoucherController::class);                                         // PBI-09
-    Route::resource('reports', ReportController::class);                                           // PBI-18
+    Route::resource('reports', AdminReportController::class)->only(['index', 'show', 'update']);   // PBI-18
 });

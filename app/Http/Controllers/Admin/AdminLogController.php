@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\AdminLog;
 use App\Models\ModerasiKonten;
+use App\Models\Report;
 use App\Models\Role;
 use App\Models\ServiceCategory;
 use App\Models\User;
@@ -108,6 +109,7 @@ class AdminLogController extends Controller
             'ServiceCategory' => ServiceCategory::whereKey($id)->exists() ? route('admin.categories.index', ['ubah' => $id]) : null,
             'Voucher'         => Voucher::whereKey($id)->exists() ? route('admin.vouchers.edit', $id) : null,
             'ModerasiKonten'  => ModerasiKonten::whereKey($id)->exists() ? route('admin.moderasi.show', $id) : null,
+            'Report'          => Report::whereKey($id)->exists() ? route('admin.reports.show', $id) : null,
             default           => null,
         };
     }
