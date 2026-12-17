@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Events\AdminActionPerformed;
 use App\Http\Controllers\Controller;
 use App\Models\Permission;
 use App\Models\Role;
@@ -50,7 +51,12 @@ class RoleController extends Controller
             return back()->withErrors(['display_name' => 'Nama role ini sudah ada. Pakai nama lain.'], 'role')->withInput();
         }
 
-        $role = Role::create(['name' => $slug] + $data);
+        $role = DB::transaction(function () use ($slug, $data) {
+            $role = Role::create(['name' => $slug] + $data);
+            AdminActionPerformed::dispatch(auth()->user(), 'role.tambah', "Menambah role {$role->display_name}", $role);
+
+            return $role;
+        });
 
         return redirect()->route('admin.roles.index', ['role' => $role->id])
             ->with('success', "Role {$role->display_name} dibuat. Atur hak aksesnya di tabel.");
@@ -62,7 +68,13 @@ class RoleController extends Controller
 
         // Form slide-over: ubah nama & deskripsi
         if ($request->has('display_name')) {
-            $role->update($this->validatedMeta($request));
+            $data = $this->validatedMeta($request);
+            DB::transaction(function () use ($role, $data) {
+                $role->update($data);
+                if ($role->wasChanged()) {
+                    AdminActionPerformed::dispatch(auth()->user(), 'role.ubah', "Mengubah nama/deskripsi role {$role->display_name}", $role);
+                }
+            });
             return redirect()->route('admin.roles.index', ['role' => $role->id])->with('success', "Role {$role->display_name} disimpan.");
         }
 
@@ -71,7 +83,15 @@ class RoleController extends Controller
             'permissions'   => ['nullable', 'array'],
             'permissions.*' => ['integer', 'exists:permissions,id'],
         ]);
-        $role->permissions()->sync($request->input('permissions', []));
+        DB::transaction(function () use ($role, $request) {
+            $changes = $role->permissions()->sync($request->input('permissions', []));
+            $added = count($changes['attached']);
+            $removed = count($changes['detached']);
+            if ($added || $removed) {
+                AdminActionPerformed::dispatch(auth()->user(), 'role.hak_akses',
+                    "Mengubah hak akses role {$role->display_name} (+{$added} / −{$removed})", $role);
+            }
+        });
 
         return redirect()->route('admin.roles.index', ['role' => $role->id])->with('success', 'Hak akses berhasil disimpan');
     }
@@ -95,6 +115,8 @@ class RoleController extends Controller
                 User::where('role_id', $role->id)->update(['role_id' => $request->input('move_to')]);
             }
             $role->permissions()->detach();
+            AdminActionPerformed::dispatch(auth()->user(), 'role.hapus', "Menghapus role {$role->display_name}"
+                . ($role->users_count > 0 ? " dan memindahkan {$role->users_count} pengguna" : ''), $role);
             $role->delete();
         });
 

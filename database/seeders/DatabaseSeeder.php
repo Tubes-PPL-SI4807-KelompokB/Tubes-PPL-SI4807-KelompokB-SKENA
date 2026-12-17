@@ -7,7 +7,7 @@ use Illuminate\Database\Seeder;
 class DatabaseSeeder extends Seeder
 {
     /**
-     * Seed bawaan: akun, role, kategori, skill, jasa, portofolio, dan voucher.
+     * Seed bawaan: akun, role, kategori, skill, jasa, portofolio, voucher, log admin, dan moderasi.
      * Daftar request jasa, pesanan, dan pembayaran sengaja dibiarkan kosong agar
      * alur pemesanan bisa dicoba dari awal. Data contoh transaksi tetap tersedia:
      *   php artisan db:seed --class=ServiceRequestSeeder   (PBI-10)
@@ -28,6 +28,8 @@ class DatabaseSeeder extends Seeder
             VoucherSeeder::class,
             FavoriteSeeder::class,
             SavedSearchSeeder::class,
+            AdminLogSeeder::class,        // PBI-03
+            ModerasiKontenSeeder::class,  // PBI-03
         ]);
     }
 }

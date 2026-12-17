@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Events\AdminActionPerformed;
 use App\Http\Controllers\Controller;
 use App\Models\Profile;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -76,8 +78,13 @@ class UserController extends Controller
 
         // Desain te-2 tidak punya field kata sandi: buat kata sandi awal acak dan tampilkan sekali ke admin.
         $plain = Str::password(10, symbols: false);
-        $user  = User::create($data + ['password' => Hash::make($plain)]);
-        Profile::firstOrCreate(['user_id' => $user->id]);
+        $user  = DB::transaction(function () use ($data, $plain) {
+            $user = User::create($data + ['password' => Hash::make($plain)]);
+            Profile::firstOrCreate(['user_id' => $user->id]);
+            AdminActionPerformed::dispatch(auth()->user(), 'pengguna.tambah', "Menambah pengguna {$user->name} ({$user->email})", $user);
+
+            return $user;
+        });
 
         return redirect()->route('admin.users.index')
             ->with('success', "Pengguna {$user->name} ditambahkan. Kata sandi awal: {$plain}");
@@ -92,7 +99,14 @@ class UserController extends Controller
             return back()->with('error', 'Kamu tidak bisa menonaktifkan akunmu sendiri.');
         }
 
-        $user->update($data);
+        DB::transaction(function () use ($user, $data) {
+            $user->update($data);
+
+            if ($user->wasChanged()) {
+                $fields = collect(array_keys($user->getChanges()))->reject(fn ($f) => $f === 'updated_at')->implode(', ');
+                AdminActionPerformed::dispatch(auth()->user(), 'pengguna.ubah', "Mengubah data {$user->name} ({$fields})", $user);
+            }
+        });
 
         return redirect()->route('admin.users.index', $request->only('filter', 'search', 'page'))
             ->with('success', "Data {$user->name} berhasil disimpan.");
@@ -107,7 +121,12 @@ class UserController extends Controller
             return back()->with('error', 'Kamu tidak bisa menonaktifkan akunmu sendiri.');
         }
 
-        $user->update(['status' => $user->status === 'active' ? 'inactive' : 'active']);
+        DB::transaction(function () use ($user) {
+            $user->update(['status' => $user->status === 'active' ? 'inactive' : 'active']);
+            $active = $user->status === 'active';
+            AdminActionPerformed::dispatch(auth()->user(), $active ? 'pengguna.aktif' : 'pengguna.nonaktif',
+                ($active ? 'Mengaktifkan kembali akun ' : 'Menonaktifkan akun ') . $user->name, $user);
+        });
 
         return back()->with('success', $user->status === 'active'
             ? "Akun {$user->name} diaktifkan kembali."
@@ -123,7 +142,10 @@ class UserController extends Controller
         }
 
         $name = $user->name;
-        $user->delete();
+        DB::transaction(function () use ($user) {
+            AdminActionPerformed::dispatch(auth()->user(), 'pengguna.hapus', "Menghapus akun {$user->name} ({$user->email})", $user);
+            $user->delete();
+        });
 
         return back()->with('success', "Akun {$name} berhasil dihapus.");
     }
@@ -143,11 +165,15 @@ class UserController extends Controller
         $status = $request->input('status');
         $notes  = $request->input('notes') ?? ($status === 'verified' ? 'Identitas mahasiswa dan KTM berhasil diverifikasi.' : 'Dokumen KTM tidak valid atau buram.');
 
-        $user->update([
-            'student_verification_status' => $status,
-            'verification_notes'          => $notes,
-            'verified_at'                 => $status === 'verified' ? now() : null,
-        ]);
+        DB::transaction(function () use ($user, $status, $notes) {
+            $user->update([
+                'student_verification_status' => $status,
+                'verification_notes'          => $notes,
+                'verified_at'                 => $status === 'verified' ? now() : null,
+            ]);
+            AdminActionPerformed::dispatch(auth()->user(), $status === 'verified' ? 'pengguna.verifikasi' : 'pengguna.tolak',
+                ($status === 'verified' ? 'Memverifikasi mahasiswa ' : 'Menolak verifikasi mahasiswa ') . "{$user->name}: {$notes}", $user);
+        });
 
         $message = $status === 'verified'
             ? "Mahasiswa {$user->name} berhasil diverifikasi! Badge aktif."

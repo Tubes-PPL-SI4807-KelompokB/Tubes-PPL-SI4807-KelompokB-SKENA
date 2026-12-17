@@ -5,208 +5,158 @@ namespace App\Http\Controllers;
 use App\Http\Requests\PortfolioRequest;
 use App\Models\Portfolio;
 use App\Models\Service;
-use App\Models\User;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 
 /**
- * PBI-06: CRUD Manajemen Portfolio (Sprint 2)
- * PIC: Anindya Putri Prameswari (102022400026)
- * Aktor: Penyedia Jasa (FR-12)
- * Sesuai Mockup Gambar 4.5.7: Kelola Portfolio
+ * PortfolioController – PBI-06 Manajemen Portfolio (FR-12)
+ *
+ * Sesuai Claude Design "PBI-06 Portofolio":
+ * p06-1 daftar portofolio (cari, filter Tampil/Disembunyikan, switch tampil),
+ * p06-2 tambah/ubah dengan pratinjau di detail jasa, p06-3 hapus + keadaan kosong + galat unggah.
  */
 class PortfolioController extends Controller
 {
-    /**
-     * Dapatkan ID pengguna penyedia jasa saat ini.
-     * Fallback ke ID user pertama jika auth belum login (untuk kemudahan testing mandiri).
-     */
-    protected function getCurrentProviderId(): int
-    {
-        if (Auth::check()) {
-            return (int) Auth::id();
-        }
-
-        $fallbackUser = User::first();
-        return $fallbackUser ? (int) $fallbackUser->id : 1;
-    }
-
-    /**
-     * Pastikan karya portofolio hanya dapat diubah/dihapus oleh penyedia pemiliknya.
-     */
-    protected function authorizeOwnership(Portfolio $portfolio): void
-    {
-        if ((int) $portfolio->provider_id !== $this->getCurrentProviderId()) {
-            abort(403, 'Anda tidak memiliki izin untuk mengelola karya portofolio ini.');
-        }
-    }
-
-    /**
-     * Menampilkan halaman Kelola Portfolio.
-     * Memuat daftar kartu portofolio dengan filter jasa, serta form input karya baru.
-     */
     public function index(Request $request)
     {
-        $providerId = $this->getCurrentProviderId();
-        $serviceId = $request->input('service_id');
+        $userId = $request->user()->id;
+        $filter = array_key_exists($request->query('status'), Portfolio::FILTERS) ? $request->query('status') : 'semua';
+        $search = trim((string) $request->query('q'));
 
-        $query = Portfolio::with('service')
-            ->where('provider_id', $providerId);
+        $portfolios = Portfolio::with('service:id,judul,provider_id')
+            ->ownedBy($userId)
+            ->when($filter !== 'semua', fn ($q) => $q->where('status', $filter))
+            ->when($search !== '', fn ($q) => $q->where(fn ($w) => $w
+                ->where('title', 'like', "%{$search}%")
+                ->orWhere('description', 'like', "%{$search}%")))
+            ->latest()
+            ->paginate(12)
+            ->withQueryString();
 
-        if ($serviceId) {
-            $query->where('service_id', $serviceId);
-        }
+        $counts = Portfolio::ownedBy($userId)
+            ->selectRaw("count(*) as total, sum(case when status = 'tampil' then 1 else 0 end) as tampil")
+            ->first();
 
-        $portfolios = $query->latest()->get();
-
-        // Daftar jasa milik penyedia untuk opsi dropdown filter & tautan karya
-        $services = Service::where('provider_id', $providerId)
-            ->orderBy('judul')
-            ->get();
-
-        $totalCount = $portfolios->count();
-
-        return view('portfolios.index', compact('portfolios', 'services', 'serviceId', 'totalCount'));
+        return view('portfolios.index', [
+            'portfolios' => $portfolios,
+            'filter'     => $filter,
+            'search'     => $search,
+            'total'      => (int) $counts->total,
+            'visible'    => (int) $counts->tampil,
+        ]);
     }
 
-    /**
-     * Menampilkan form terpisah untuk tambah portofolio.
-     */
-    public function create()
+    public function create(Request $request)
     {
-        $providerId = $this->getCurrentProviderId();
-        $services = Service::where('provider_id', $providerId)->orderBy('judul')->get();
-
-        return view('portfolios.create', compact('services'));
+        return view('portfolios.form', [
+            'portfolio' => new Portfolio(['status' => Portfolio::TAMPIL, 'service_id' => $request->integer('service_id') ?: null]),
+            'services'  => $this->myServices($request),
+        ]);
     }
 
-    /**
-     * Menyimpan karya portofolio baru.
-     */
     public function store(PortfolioRequest $request)
     {
-        $data = $request->validated();
-        $data['provider_id'] = $this->getCurrentProviderId();
-        $data['status_tampil'] = $request->boolean('status_tampil');
+        $portfolio = $this->persist(new Portfolio(), $request);
 
-        // Penanganan upload berkas atau tautan eksternal
-        if ($request->hasFile('berkas')) {
-            $path = $request->file('berkas')->store('portfolios', 'public');
-            $data['berkas_tautan'] = $path;
-        } elseif ($request->filled('tautan_eksternal')) {
-            $data['berkas_tautan'] = $request->input('tautan_eksternal');
-        }
-
-        unset($data['berkas'], $data['tautan_eksternal'], $data['hapus_berkas']);
-
-        $portfolio = Portfolio::create($data);
-
-        return redirect()
-            ->route('portfolios.index')
-            ->with('success', "Karya '{$portfolio->judul}' berhasil ditambahkan ke portofolio.");
+        return redirect()->route('portfolios.index')
+            ->with('success', "Portofolio \"{$portfolio->title}\" berhasil disimpan");
     }
 
-    /**
-     * Menampilkan detail karya portofolio.
-     */
-    public function show(Portfolio $portfolio)
+    public function edit(Request $request, Portfolio $portfolio)
     {
-        if (!$portfolio->status_tampil && (int) $portfolio->provider_id !== $this->getCurrentProviderId()) {
-            abort(403, 'Karya portofolio ini bersifat privat.');
-        }
+        Gate::authorize('update', $portfolio);
 
-        $portfolio->load(['service.category', 'provider']);
-
-        return view('portfolios.show', compact('portfolio'));
+        return view('portfolios.form', [
+            'portfolio' => $portfolio,
+            'services'  => $this->myServices($request),
+        ]);
     }
 
-    /**
-     * Menampilkan form edit karya portofolio.
-     */
-    public function edit(Portfolio $portfolio)
-    {
-        $this->authorizeOwnership($portfolio);
-
-        $providerId = $this->getCurrentProviderId();
-        $services = Service::where('provider_id', $providerId)->orderBy('judul')->get();
-
-        return view('portfolios.edit', compact('portfolio', 'services'));
-    }
-
-    /**
-     * Memperbarui karya portofolio yang ada.
-     */
     public function update(PortfolioRequest $request, Portfolio $portfolio)
     {
-        $this->authorizeOwnership($portfolio);
+        Gate::authorize('update', $portfolio);
 
-        $data = $request->validated();
-        $data['status_tampil'] = $request->boolean('status_tampil');
+        $this->persist($portfolio, $request);
 
-        if ($request->boolean('hapus_berkas') && !$request->hasFile('berkas') && !$request->filled('tautan_eksternal')) {
-            if ($portfolio->berkas_tautan && !$portfolio->isExternalUrl()) {
-                Storage::disk('public')->delete($portfolio->berkas_tautan);
-            }
-            $data['berkas_tautan'] = null;
-        } elseif ($request->hasFile('berkas')) {
-            // Hapus file lama jika tersimpan di disk lokal
-            if ($portfolio->berkas_tautan && !$portfolio->isExternalUrl()) {
-                Storage::disk('public')->delete($portfolio->berkas_tautan);
-            }
-
-            $path = $request->file('berkas')->store('portfolios', 'public');
-            $data['berkas_tautan'] = $path;
-        } elseif ($request->filled('tautan_eksternal')) {
-            if ($portfolio->berkas_tautan && !$portfolio->isExternalUrl()) {
-                Storage::disk('public')->delete($portfolio->berkas_tautan);
-            }
-            $data['berkas_tautan'] = $request->input('tautan_eksternal');
-        }
-
-        unset($data['berkas'], $data['tautan_eksternal'], $data['hapus_berkas']);
-
-        $portfolio->update($data);
-
-        return redirect()
-            ->route('portfolios.index')
-            ->with('success', "Karya '{$portfolio->judul}' berhasil diperbarui.");
+        return redirect()->route('portfolios.index')
+            ->with('success', "Portofolio \"{$portfolio->title}\" berhasil diperbarui");
     }
 
-    /**
-     * Menghapus karya portofolio.
-     */
+    /** Switch "Tampil" di kartu portofolio. */
+    public function toggleStatus(Portfolio $portfolio)
+    {
+        Gate::authorize('update', $portfolio);
+
+        $portfolio->update(['status' => $portfolio->isVisible() ? Portfolio::DISEMBUNYIKAN : Portfolio::TAMPIL]);
+
+        return back()->with('success', $portfolio->isVisible()
+            ? "\"{$portfolio->title}\" sekarang tampil di detail jasa"
+            : "\"{$portfolio->title}\" disembunyikan dari detail jasa");
+    }
+
     public function destroy(Portfolio $portfolio)
     {
-        $this->authorizeOwnership($portfolio);
+        Gate::authorize('delete', $portfolio);
 
-        $judul = $portfolio->judul;
-
-        // Hapus file dari storage jika ada
-        if ($portfolio->berkas_tautan && !$portfolio->isExternalUrl()) {
-            Storage::disk('public')->delete($portfolio->berkas_tautan);
+        if ($portfolio->file_path) {
+            Storage::disk('public')->delete($portfolio->file_path);
         }
-
         $portfolio->delete();
 
-        return redirect()
-            ->route('portfolios.index')
-            ->with('success', "Karya '{$judul}' berhasil dihapus dari portofolio.");
+        return redirect()->route('portfolios.index')
+            ->with('success', "Portofolio \"{$portfolio->title}\" berhasil dihapus");
+    }
+
+    private function myServices(Request $request)
+    {
+        return Service::where('provider_id', $request->user()->id)->orderBy('judul')->get(['id', 'judul', 'status']);
     }
 
     /**
-     * Toggle status tampil portofolio.
+     * Isi lalu simpan portofolio. Berkas lama baru dihapus setelah data tersimpan,
+     * dan berkas baru dibuang lagi bila penyimpanan gagal, agar data tidak menunjuk
+     * ke berkas yang sudah hilang dan tidak ada berkas yatim di storage.
      */
-    public function toggleVisibility(Portfolio $portfolio)
+    private function persist(Portfolio $portfolio, PortfolioRequest $request): Portfolio
     {
-        $this->authorizeOwnership($portfolio);
+        $oldFile = $portfolio->file_path;
+        $this->fill($portfolio, $request);
+        $newFile = $portfolio->file_path !== $oldFile ? $portfolio->file_path : null;
 
-        $portfolio->toggleVisibility();
+        try {
+            $portfolio->save();
+        } catch (\Throwable $e) {
+            if ($newFile) {
+                Storage::disk('public')->delete($newFile);
+            }
+            throw $e;
+        }
 
-        $statusMsg = $portfolio->status_tampil ? 'sekarang ditampilkan' : 'sekarang disembunyikan';
+        if ($oldFile && $oldFile !== $portfolio->file_path) {
+            Storage::disk('public')->delete($oldFile);
+        }
 
-        return redirect()
-            ->back()
-            ->with('success', "Karya '{$portfolio->judul}' {$statusMsg}.");
+        return $portfolio;
+    }
+
+    private function fill(Portfolio $portfolio, PortfolioRequest $request): Portfolio
+    {
+        $portfolio->fill([
+            'service_id'  => $request->service()->id,
+            'title'       => $request->validated('title'),
+            'description' => $request->validated('description'),
+            'status'      => $request->boolean('visible') ? Portfolio::TAMPIL : Portfolio::DISEMBUNYIKAN,
+        ]);
+
+        if ($request->validated('kind') === 'tautan') {
+            $portfolio->file_path = null;
+            $portfolio->external_url = $request->validated('external_url');
+        } elseif ($request->hasFile('file')) {
+            $portfolio->file_path = $request->file('file')->store('portfolios', 'public');
+            $portfolio->external_url = null;
+        }
+
+        return $portfolio;
     }
 }

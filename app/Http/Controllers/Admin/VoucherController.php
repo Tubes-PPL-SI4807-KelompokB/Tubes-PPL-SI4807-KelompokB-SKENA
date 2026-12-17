@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Events\AdminActionPerformed;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\VoucherRequest;
 use App\Models\Voucher;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 /**
  * VoucherController – PBI-09 (CRUD Manajemen Voucher/Promo, khusus admin)
@@ -51,7 +53,12 @@ class VoucherController extends Controller
 
     public function store(VoucherRequest $request)
     {
-        $voucher = Voucher::create($request->validated());
+        $voucher = DB::transaction(function () use ($request) {
+            $voucher = Voucher::create($request->validated());
+            AdminActionPerformed::dispatch($request->user(), 'voucher.tambah', "Menambah voucher {$voucher->code}", $voucher); // PBI-03
+
+            return $voucher;
+        });
 
         return redirect()->route('admin.vouchers.index')
             ->with('success', "Voucher {$voucher->code} berhasil ditambahkan.");
@@ -70,7 +77,12 @@ class VoucherController extends Controller
     public function update(VoucherRequest $request, $id)
     {
         $voucher = Voucher::findOrFail($id);
-        $voucher->update($request->validated());
+        DB::transaction(function () use ($voucher, $request) {
+            $voucher->update($request->validated());
+            if ($voucher->wasChanged()) {
+                AdminActionPerformed::dispatch($request->user(), 'voucher.ubah', "Mengubah voucher {$voucher->code}", $voucher); // PBI-03
+            }
+        });
 
         return redirect()->route('admin.vouchers.index')
             ->with('success', "Voucher {$voucher->code} berhasil diperbarui.");
@@ -79,7 +91,10 @@ class VoucherController extends Controller
     public function destroy($id)
     {
         $voucher = Voucher::findOrFail($id);
-        $voucher->delete();
+        DB::transaction(function () use ($voucher) {
+            AdminActionPerformed::dispatch(auth()->user(), 'voucher.hapus', "Menghapus voucher {$voucher->code}", $voucher); // PBI-03
+            $voucher->delete();
+        });
 
         return redirect()->route('admin.vouchers.index')
             ->with('success', "Voucher {$voucher->code} dihapus.");

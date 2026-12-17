@@ -152,9 +152,9 @@ class DashboardAdminController extends Controller
         $logItems = AdminLog::with('admin:id,name')->latest()->take($take)->get()->map(fn (AdminLog $l) => $this->item(
             at: $l->created_at,
             tone: 'gray', icon: 'shield_person',
-            title: $this->logTitle($l->action),
+            title: $l->title,
             desc: ($l->admin?->name ?? 'Admin') . ': ' . ($l->description ?: Str::headline($l->action)),
-            action: 'Log Detail', url: route('admin.logs.index'),
+            action: 'Log Detail', url: route('admin.logs.show', $l),
         ));
 
         $activities = collect()
@@ -180,20 +180,5 @@ class DashboardAdminController extends Controller
             'url'    => $url,
             'badge'  => $badge,
         ];
-    }
-
-    /** Judul ramah untuk kode aksi admin, mis. "kategori.tambah" → "Kategori Ditambahkan". */
-    private function logTitle(string $action): string
-    {
-        [$module, $verb] = array_pad(explode('.', $action, 2), 2, null);
-
-        $verbs = [
-            'tambah' => 'Ditambahkan', 'ubah' => 'Diperbarui', 'hapus' => 'Dihapus',
-            'verifikasi' => 'Diverifikasi', 'nonaktif' => 'Dinonaktifkan', 'aktif' => 'Diaktifkan', 'status' => 'Diperbarui',
-        ];
-
-        return $verb && isset($verbs[$verb])
-            ? Str::headline($module) . ' ' . $verbs[$verb]
-            : Str::headline(str_replace('.', ' ', $action));
     }
 }
