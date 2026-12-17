@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * PBI-05: Manajemen Kategori Jasa (Sprint 1)
- * PIC: Anindya Putri Prameswari (102022400026)
+ * PIC: Earliyanza
  */
 class ServiceCategory extends Model
 {

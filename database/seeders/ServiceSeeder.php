@@ -9,7 +9,7 @@ use Illuminate\Database\Seeder;
 
 /**
  * PBI-04: Seeder Data Jasa Mahasiswa (Sprint 1)
- * PIC: Anindya Putri Prameswari (102022400026)
+ * PIC: Earliyanza
  * Data disesuaikan persis dengan contoh di Proposal SKENA.
  */
 class ServiceSeeder extends Seeder

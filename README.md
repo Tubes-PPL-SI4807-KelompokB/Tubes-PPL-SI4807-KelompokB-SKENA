@@ -31,9 +31,9 @@ Dibangun dengan **Laravel 12**, **MySQL 8**, **Tailwind CSS**, dan arsitektur **
 | Profil & Pengalaman | PBI-01 | Earliyanza |
 | Manajemen Skill | PBI-02 | Earliyanza |
 | Log Admin & Moderasi Konten | PBI-03 | Earliyanza |
-| Manajemen Jasa | PBI-04 | Anindya |
-| Kategori Jasa | PBI-05 | Anindya |
-| Portofolio | PBI-06 | Anindya |
+| Manajemen Jasa | PBI-04 | Earliyanza |
+| Kategori Jasa | PBI-05 | Earliyanza |
+| Portofolio | PBI-06 | Earliyanza |
 | Wishlist / Favorit | PBI-07 | Rizal |
 | Pencarian Tersimpan | PBI-08 | Rizal |
 | Voucher | PBI-09 | Rizal |
@@ -64,7 +64,6 @@ Dibangun dengan **Laravel 12**, **MySQL 8**, **Tailwind CSS**, dan arsitektur **
 | Anggota | PBI |
 |---|---|
 | **Earliyanza** | PBI-01 Profil, PBI-02 Skill, PBI-03 Log Admin |
-| **Anindya** | PBI-04 Jasa, PBI-05 Kategori, PBI-06 Portfolio |
 | **Rizal** | PBI-07 Wishlist, PBI-08 Pencarian Tersimpan, PBI-09 Voucher, FR-25, FR-26 |
 | **Mahendra** | PBI-10 Request, PBI-11 Pesanan, PBI-12 Negosiasi |
 | **Firzatullah** | PBI-13 Pembayaran, PBI-14 Status Pengerjaan, PBI-15 Chat |

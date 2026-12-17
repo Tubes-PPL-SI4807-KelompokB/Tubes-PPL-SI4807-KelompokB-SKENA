@@ -7,7 +7,7 @@ use Illuminate\Database\Seeder;
 
 /**
  * PBI-05: Seeder Kategori Jasa (Sprint 1)
- * PIC: Anindya Putri Prameswari (102022400026)
+ * PIC: Earliyanza
  */
 class ServiceCategorySeeder extends Seeder
 {

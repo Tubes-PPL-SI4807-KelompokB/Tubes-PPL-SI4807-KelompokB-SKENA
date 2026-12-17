@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Models\Favorite;
+use App\Models\ModerasiKonten;
 use App\Models\Review;
 use App\Models\Service;
 use App\Models\ServiceCategory;
@@ -90,8 +91,8 @@ class SearchController extends Controller
             ->when($duration !== '', fn ($query) => $query->where('durasi', 'like', "%{$duration}%"))
             ->when($minRating !== null && $hasReviewSchema, fn ($query) => $query->whereIn(
                 'provider_id',
-                Review::query()
-                    ->where('status', 'tampil')
+                Review::visible()
+                    ->whereNotIn('id', ModerasiKonten::hiddenIds('review'))
                     ->select('reviewed_user_id')
                     ->groupBy('reviewed_user_id')
                     ->havingRaw('AVG(rating) >= ?', [$minRating])
@@ -100,8 +101,8 @@ class SearchController extends Controller
             ->when($sort === 'termurah', fn ($query) => $query->orderBy('harga'))
             ->when($sort === 'termahal', fn ($query) => $query->orderByDesc('harga'))
             ->when($sort === 'rating' && $hasReviewSchema, fn ($query) => $query->orderByDesc(
-                Review::query()
-                    ->where('status', 'tampil')
+                Review::visible()
+                    ->whereNotIn('id', ModerasiKonten::hiddenIds('review'))
                     ->selectRaw('AVG(rating)')
                     ->whereColumn('reviewed_user_id', 'services.provider_id')
                     ->limit(1)
@@ -117,8 +118,8 @@ class SearchController extends Controller
             : collect();
 
         $reviewStats = $hasReviewSchema
-            ? Review::query()
-                ->where('status', 'tampil')
+            ? Review::visible()
+                ->whereNotIn('id', ModerasiKonten::hiddenIds('review'))
                 ->whereIn('reviewed_user_id', $paginator->getCollection()->pluck('provider_id')->unique())
                 ->selectRaw('reviewed_user_id, AVG(rating) as average_rating, COUNT(*) as review_count')
                 ->groupBy('reviewed_user_id')

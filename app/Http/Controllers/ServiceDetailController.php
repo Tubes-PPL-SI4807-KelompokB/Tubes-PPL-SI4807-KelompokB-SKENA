@@ -2,33 +2,48 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Controllers\Controller;
+use App\Models\Favorite;
+use App\Models\ModerasiKonten;
+use App\Models\Review;
+use App\Models\Service;
 use Illuminate\Http\Request;
 
 /**
- * ServiceDetailController – FR-26
+ * ServiceDetailController – FR-26 Detail Jasa
  * PIC: Rizal
+ *
+ * Hanya MEMBACA data jasa, portofolio, ulasan, dan favorit.
  */
 class ServiceDetailController extends Controller
 {
-    /** FR-26 – daftar */
-    public function index() {}
+    public function show(Request $request, int $service)
+    {
+        // active(): jasa nonaktif atau disembunyikan moderasi tidak bisa dibuka publik.
+        $service = Service::active()
+            ->with(['provider:id,name,major', 'category:id,nama_kategori'])
+            ->findOrFail($service);
 
-    /** FR-26 – form tambah */
-    public function create() {}
+        $portfolios = $service->portfolios()
+            ->visible()
+            ->whereNotIn('id', ModerasiKonten::hiddenIds('portfolio'))
+            ->latest()
+            ->take(6)
+            ->get();
 
-    /** FR-26 – simpan */
-    public function store(Request $request) {}
+        $reviews = Review::visible()
+            ->whereNotIn('id', ModerasiKonten::hiddenIds('review'))
+            ->whereHas('order', fn ($order) => $order->where('service_id', $service->id));
 
-    /** FR-26 – detail */
-    public function show($id) {}
+        $user = $request->user();
 
-    /** FR-26 – form edit */
-    public function edit($id) {}
-
-    /** FR-26 – update */
-    public function update(Request $request, $id) {}
-
-    /** FR-26 – hapus */
-    public function destroy($id) {}
+        return view('services.show', [
+            'service' => $service,
+            'portfolios' => $portfolios,
+            'reviewCount' => (clone $reviews)->count(),
+            'average' => (clone $reviews)->avg('rating'),
+            'reviews' => $reviews->with('reviewer:id,name')->latest()->take(5)->get(),
+            'favoriteId' => $user ? Favorite::where('user_id', $user->id)->where('service_id', $service->id)->value('id') : null,
+            'isOwner' => $user?->id === $service->provider_id,
+        ]);
+    }
 }

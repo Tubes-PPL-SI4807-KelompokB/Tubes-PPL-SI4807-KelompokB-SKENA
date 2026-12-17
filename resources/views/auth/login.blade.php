@@ -91,7 +91,7 @@
                     @foreach([
                         ['Admin', 'admin_panel_settings', 'admin@skena.id'],
                         ['Freelancer', 'storefront', 'earliyanza@student.telkomuniversity.ac.id'],
-                        ['Mahasiswa (pending)', 'school', 'anindya@student.telkomuniversity.ac.id'],
+                        ['Mahasiswa (pending)', 'school', 'dinda@student.telkomuniversity.ac.id'],
                         ['Klien', 'person_search', 'rizal@student.telkomuniversity.ac.id'],
                     ] as [$label, $icon, $mail])
                         <button type="button" data-demo="{{ $mail }}"

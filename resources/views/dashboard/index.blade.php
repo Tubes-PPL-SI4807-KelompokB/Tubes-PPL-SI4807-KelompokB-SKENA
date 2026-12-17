@@ -21,7 +21,7 @@
 @endphp
 
 @section('content')
-<div x-data="{ mode: @js($initialMode), cat: 'Semua', fav: {} }">
+<div x-data="{ mode: @js($initialMode), cat: 'Semua' }">
 
     {{-- Baris kontrol: menempel di bawah header saat scroll (.subbar) --}}
     <div class="subbar flex flex-wrap items-center gap-2.5" style="margin-bottom:10px">
@@ -126,14 +126,22 @@
     </div>
     {{-- Grid ke bawah: 4 kolom x 3 baris di desktop (12 jasa), menyusut ke 3/2/1 kolom --}}
     <div class="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-card-gap">
-        @forelse($services as $i => [$badge, $cat, $rating, $title, $by, $price, $img, $orderUrl])
+        @forelse($services as $i => [$badge, $cat, $rating, $title, $by, $price, $img, $orderUrl, $serviceId, $favoriteId])
             <article class="bg-white border border-border rounded-3xl p-3 shadow-card transition-[transform,box-shadow] duration-200 ease-out hover:-translate-y-[3px] hover:shadow-card-hover">
                 <div class="relative h-[190px] rounded-[18px] overflow-hidden bg-tint">
                     <img src="{{ asset('images/dashboard/' . $img) }}" alt="" loading="lazy" class="w-full h-full object-cover">
                     <span class="absolute top-3 left-3 h-[26px] px-3 rounded-full bg-primary text-white text-[11px] leading-[26px] font-bold tracking-[0.06em]">{{ $badge }}</span>
-                    <button type="button" class="absolute top-2.5 right-2.5 w-9 h-9 rounded-full bg-white grid place-items-center" style="box-shadow:0 4px 10px -4px rgba(15,23,42,0.2)"
-                            :style="fav[{{ $i }}] ? 'color:#EF4444' : 'color:#0F172A'" :aria-pressed="(!!fav[{{ $i }}]).toString()" aria-label="Simpan {{ $title }}"
-                            @click="fav = { ...fav, {{ $i }}: !fav[{{ $i }}] }"><span class="msr" style="font-size:19px" :style="fav[{{ $i }}] ? `font-variation-settings:'FILL' 1` : ''">favorite</span></button>
+                    @php $heart = 'absolute top-2.5 right-2.5 w-9 h-9 rounded-full bg-white grid place-items-center shadow-card'; @endphp
+                    @guest
+                        <a href="{{ route('login') }}" class="{{ $heart }}" aria-label="Masuk untuk menyimpan {{ $title }}"><span class="msr" style="font-size:19px">favorite</span></a>
+                    @else
+                        <form method="POST" action="{{ $favoriteId ? route('favorites.destroy', $favoriteId) : route('favorites.store') }}">
+                            @csrf
+                            @if($favoriteId) @method('DELETE') @else <input type="hidden" name="service_id" value="{{ $serviceId }}"> @endif
+                            <button type="submit" class="{{ $heart }}" style="color:{{ $favoriteId ? '#EF4444' : '#0F172A' }}" aria-pressed="{{ $favoriteId ? 'true' : 'false' }}"
+                                    aria-label="{{ $favoriteId ? 'Hapus' : 'Simpan' }} {{ $title }} {{ $favoriteId ? 'dari' : 'ke' }} wishlist"><span class="msr" style="font-size:19px;{{ $favoriteId ? "font-variation-settings:'FILL' 1" : '' }}">favorite</span></button>
+                        </form>
+                    @endguest
                 </div>
                 <div class="px-1.5 pt-3.5 pb-1">
                     <div class="flex justify-between items-center">
@@ -144,7 +152,7 @@
                             <span class="text-[13px] text-on-surface-muted">Belum ada ulasan</span>
                         @endif
                     </div>
-                    <h3 class="mt-3 h-11 overflow-hidden text-[17px] leading-[1.3] font-semibold">{{ $title }}</h3>
+                    <h3 class="mt-3 h-11 overflow-hidden text-[17px] leading-[1.3] font-semibold"><a href="{{ route('services.show', $serviceId) }}">{{ $title }}</a></h3>
                     <div class="mt-1.5 text-[13px] leading-[1.4] text-on-surface-muted">{{ $by }}</div>
                     <div class="mt-4 flex justify-between items-center">
                         <span class="text-[18px] leading-none font-bold">{{ $price }}</span>
