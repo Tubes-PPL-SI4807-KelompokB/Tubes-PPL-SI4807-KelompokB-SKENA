@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasOrderAccessRules;
+use App\Models\Concerns\HasOrderAttributes;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -20,6 +22,8 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 class Order extends Model
 {
     use HasFactory;
+    use HasOrderAccessRules;
+    use HasOrderAttributes;
 
     public const DIKERJAKAN = 'dikerjakan';
     public const REVISI     = 'revisi';
@@ -134,76 +138,5 @@ class Order extends Model
     public function scopeAsProvider(Builder $q, int $userId): Builder
     {
         return $q->whereHas('service', fn ($s) => $s->where('provider_id', $userId));
-    }
-
-    // ── Accessor ─────────────────────────────────────────────
-
-    /** Nomor pesanan tampilan, mis. #SKN-0007 (dipakai juga di PBI-13). */
-    public function getCodeAttribute(): string
-    {
-        return '#SKN-' . str_pad((string) $this->id, 4, '0', STR_PAD_LEFT);
-    }
-
-    /** Alias seeker_id untuk modul pembayaran (PBI-13). */
-    public function getBuyerIdAttribute(): ?int
-    {
-        return $this->seeker_id;
-    }
-
-    /** Harga jasa yang disepakati sebelum potongan voucher. */
-    public function getHargaJasaAttribute(): int
-    {
-        return (int) round((float) ($this->harga_final ?? $this->service?->harga ?? 0));
-    }
-
-    /** Total yang harus dibayar = harga jasa − potongan voucher. */
-    public function getFinalPriceAttribute(): int
-    {
-        return max(0, $this->harga_jasa - (int) $this->voucher_discount);
-    }
-
-    public function getStatusLabelAttribute(): string
-    {
-        return self::LABELS[$this->status] ?? ucfirst((string) $this->status);
-    }
-
-    public function getStatusToneAttribute(): array
-    {
-        return self::TONES[$this->status] ?? self::TONES[self::DIBATALKAN];
-    }
-
-    // ── Aturan akses ─────────────────────────────────────────
-
-    public function isSeeker(User $user): bool
-    {
-        return (int) $this->seeker_id === (int) $user->id;
-    }
-
-    public function isProvider(User $user): bool
-    {
-        return (int) $this->service?->provider_id === (int) $user->id;
-    }
-
-    public function isVisibleTo(User $user): bool
-    {
-        return $user->isAdmin() || $this->isSeeker($user) || $this->isProvider($user);
-    }
-
-    /**
-     * Catatan & voucher hanya bisa diubah pencari selama pesanan masih berjalan
-     * dan bukti bayar belum dikirim / sudah ditolak (desain p11-2: "sebelum pembayaran").
-     */
-    public function isEditableBy(User $user): bool
-    {
-        if (! $this->isSeeker($user) || ! in_array($this->status, [self::DIKERJAKAN, self::REVISI], true)) {
-            return false;
-        }
-
-        $payment = $this->payment;
-
-        return ! $payment || in_array($payment->status, [
-            Payment::STATUS_MENUNGGU_PEMBAYARAN,
-            Payment::STATUS_DITOLAK,
-        ], true);
     }
 }

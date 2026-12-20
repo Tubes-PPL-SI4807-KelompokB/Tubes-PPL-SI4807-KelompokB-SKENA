@@ -125,9 +125,12 @@
                 <span class="grp">Transaksi</span>
                 {!! $navItem('Request Saya', 'assignment', route('requests.index'), request()->routeIs('requests.*')) !!}
                 {!! $navItem('Pesanan', 'receipt_long', route('orders.index'), request()->routeIs('orders.*')) !!}
+                {!! $navItem('Negosiasi Harga', 'handshake', route('negotiations.dashboard'), request()->routeIs('negotiations.*', 'orders.negotiations.*')) !!}
                 {!! $navItem('Pembayaran', 'payments', route('payments.index'), request()->routeIs('payments.*')) !!}
+                {!! $navItem('Status Pengerjaan', 'pending_actions', route('work-progress.index'), request()->routeIs('work-progress.*')) !!}
                 {!! $navItem('Chat', 'chat_bubble', route('messages.index'), request()->routeIs('messages.*'), $chatUnread) !!}
                 {!! $navItem('Ulasan', 'reviews', route('reviews.index'), request()->routeIs('reviews.*')) !!}
+                {!! $navItem('Laporan Saya', 'flag', route('reports.index'), request()->routeIs('reports.*')) !!}
 
                 <span class="grp">Toko Saya</span>
                 {!! $navItem('Jasa Saya', 'storefront', route('services.index'), request()->routeIs('services.index', 'services.create', 'services.edit')) !!}
@@ -246,7 +249,7 @@
     <div class="dialog logout" role="alertdialog" aria-modal="true" aria-labelledby="logoutTitle" aria-describedby="logoutDesc">
         <span class="di"><svg class="ic" style="width:24px;height:24px" aria-hidden="true"><use href="#i-out"/></svg></span>
         <h2 id="logoutTitle">Yakin Ingin Keluar?</h2>
-        <p id="logoutDesc">Kamu bisa masuk lagi kapan saja menggunakan email kampus aktif.</p>
+        <p id="logoutDesc">Kamu bisa masuk lagi kapan saja menggunakan emailmu.</p>
 
         <div class="lo-card">
             <div class="lo-user">

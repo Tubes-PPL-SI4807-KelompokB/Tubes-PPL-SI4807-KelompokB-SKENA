@@ -20,6 +20,7 @@
     <a class="{{ request()->routeIs('admin.categories.*') ? 'on' : '' }}" href="{{ route('admin.categories.index') }}" @if(request()->routeIs('admin.categories.*')) aria-current="page" @endif><span class="msr">category</span>Kategori Jasa</a>
     <a class="{{ request()->routeIs('admin.vouchers.*') ? 'on' : '' }}" href="{{ route('admin.vouchers.index') }}" @if(request()->routeIs('admin.vouchers.*')) aria-current="page" @endif><span class="msr">confirmation_number</span>Voucher/Promo</a>
     <a class="{{ request()->routeIs('admin.moderasi.*') ? 'on' : '' }}" href="{{ route('admin.moderasi.index') }}" @if(request()->routeIs('admin.moderasi.*')) aria-current="page" @endif><span class="msr">shield_person</span>Moderasi Konten</a>
+    <a class="{{ request()->routeIs('admin.reports.*') ? 'on' : '' }}" href="{{ route('admin.reports.index') }}" @if(request()->routeIs('admin.reports.*')) aria-current="page" @endif><span class="msr">flag</span>Laporan Pengguna</a>
     <a class="{{ request()->routeIs('admin.logs.*') ? 'on' : '' }}" href="{{ route('admin.logs.index') }}" @if(request()->routeIs('admin.logs.*')) aria-current="page" @endif><span class="msr">history</span>Log Admin</a>
 @endsection
 

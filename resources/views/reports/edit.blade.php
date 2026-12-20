@@ -1,87 +1,40 @@
 @extends('layouts.app')
 
+@section('title', 'Ubah Laporan ' . $report->code . ' — SKENA')
+
+{{-- PBI-18: pelapor mengubah laporan selama masih berstatus Baru. --}}
 @section('content')
-<div class="container py-4">
+<div class="pt-2 pb-8 max-w-[720px]">
+    <a href="{{ route('reports.show', $report) }}" class="inline-flex items-center gap-1.5 text-[13px] font-semibold text-on-surface-muted hover:text-primary mb-4">
+        <span class="msr" style="font-size:18px" aria-hidden="true">arrow_back</span>
+        Detail Laporan
+    </a>
 
-    <div class="row justify-content-center">
-        <div class="col-md-8">
-
-            <div class="card shadow-sm">
-                <div class="card-header">
-                    <h4>Edit Laporan</h4>
-                </div>
-
-                <div class="card-body">
-
-                    @if($errors->any())
-                        <div class="alert alert-danger">
-                            <ul class="mb-0">
-                                @foreach($errors->all() as $error)
-                                    <li>{{ $error }}</li>
-                                @endforeach
-                            </ul>
-                        </div>
-                    @endif
-
-                    <form action="{{ route('reports.update', $report->id) }}"
-                          method="POST">
-
-                        @csrf
-                        @method('PUT')
-
-                        <div class="mb-3">
-                            <label class="form-label">Jenis Konten</label>
-
-                            <select name="content_type" class="form-select" required>
-                                <option value="review" {{ old('content_type', $report->content_type) == 'review' ? 'selected' : '' }}>Review</option>
-                                <option value="post" {{ old('content_type', $report->content_type) == 'post' ? 'selected' : '' }}>Post</option>
-                                <option value="comment" {{ old('content_type', $report->content_type) == 'comment' ? 'selected' : '' }}>Komentar</option>
-                            </select>
-                        </div>
-
-                        <div class="mb-3">
-                            <label class="form-label">ID Konten</label>
-
-                            <input type="number" name="content_id"
-                                   class="form-control"
-                                   value="{{ old('content_id', $report->content_id) }}"
-                                   min="1" required>
-                        </div>
-
-                        <div class="mb-3">
-                            <label class="form-label">Alasan</label>
-
-                            <input type="text" name="reason"
-                                   class="form-control"
-                                   value="{{ old('reason', $report->reason) }}"
-                                   required>
-                        </div>
-
-                        <div class="mb-3">
-                            <label class="form-label">Deskripsi</label>
-
-                            <textarea name="description" class="form-control"
-                                      rows="4" required>{{ old('description', $report->description) }}</textarea>
-                        </div>
-
-                        <div class="d-flex justify-content-between">
-                            <a href="{{ route('reports.index') }}"
-                               class="btn btn-secondary">
-                                Kembali
-                            </a>
-
-                            <button type="submit" class="btn btn-primary">
-                                Simpan Perubahan
-                            </button>
-                        </div>
-
-                    </form>
-
-                </div>
-            </div>
-
-        </div>
+    <div class="text-label-sm text-primary tracking-widest uppercase">
+        UBAH LAPORAN · {{ $report->code }}
     </div>
 
+    <h1 class="mt-2.5 m-0 text-headline-lg">Ubah Laporan</h1>
+
+    <p class="mt-2.5 text-body-md text-on-surface-muted">
+        Laporan masih bisa diubah selama admin belum mulai memprosesnya.
+    </p>
+
+    <form method="POST" action="{{ route('reports.update', $report) }}" class="mt-6 bg-white border border-border rounded-3xl shadow-card p-6 sm:p-8 flex flex-col gap-5">
+        @csrf
+        @method('PUT')
+
+        @include('reports._form')
+
+        <div class="flex flex-wrap justify-end gap-2.5 pt-1">
+            <a href="{{ route('reports.show', $report) }}" class="h-12 px-6 rounded-full border border-border bg-white text-on-surface text-[14px] font-bold inline-flex items-center">
+                Batal
+            </a>
+
+            <button type="submit" class="h-12 px-6 rounded-full bg-primary hover:bg-primary-hover text-white text-[14px] font-bold" data-loading="Menyimpan…">
+                Simpan Perubahan
+            </button>
+        </div>
+    </form>
 </div>
 @endsection

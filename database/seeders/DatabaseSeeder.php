@@ -28,6 +28,7 @@ class DatabaseSeeder extends Seeder
             VoucherSeeder::class,
             FavoriteSeeder::class,
             SavedSearchSeeder::class,
+            ReportSeeder::class,          // PBI-18
             AdminLogSeeder::class,        // PBI-03
             ModerasiKontenSeeder::class,  // PBI-03
         ]);

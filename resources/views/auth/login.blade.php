@@ -34,18 +34,18 @@
         <div>
             @unless($expired)<div class="text-[11px] leading-[1.2] font-bold tracking-[0.06em] text-primary">MASUK</div>@endunless
             <h2 class="{{ $expired ? '' : 'mt-2' }} text-[32px] leading-[1.15] tracking-[-0.02em] font-bold">Masuk ke SKENA</h2>
-            @unless($expired)<p class="mt-2 text-[15px] leading-normal text-on-surface-muted">Gunakan email kampus yang sudah terverifikasi.</p>@endunless
+            @unless($expired)<p class="mt-2 text-[15px] leading-normal text-on-surface-muted">Masuk dengan email yang kamu daftarkan.</p>@endunless
         </div>
 
         <form id="loginForm" method="POST" action="{{ route('login') }}" class="flex flex-col gap-5" data-validate>
             @csrf
 
             <div class="fld">
-                <label for="email">Email Kampus</label>
+                <label for="email">Email</label>
                 <input id="email" name="email" type="email" class="inp" value="{{ old('email') }}" required
                        autocomplete="username" inputmode="email"
                        aria-describedby="email-err" aria-invalid="{{ $failed ? 'true' : 'false' }}"
-                       data-msg-required="Masukkan email kampus kamu." data-msg-type="Tulis email lengkap, misalnya nama@student.telkomuniversity.ac.id.">
+                       data-msg-required="Masukkan email kamu." data-msg-type="Tulis email lengkap, misalnya nama@email.com.">
                 <p class="err" id="email-err" hidden><span data-err-text></span></p>
             </div>
 

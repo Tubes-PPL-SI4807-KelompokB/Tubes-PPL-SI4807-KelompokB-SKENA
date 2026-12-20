@@ -44,6 +44,7 @@ class AdminLog extends Model
         'kategori' => 'Kategori Jasa',
         'voucher'  => 'Voucher/Promo',
         'moderasi' => 'Moderasi Konten',
+        'laporan'  => 'Laporan Pengguna',
     ];
 
     /** Kata kerja aksi → bentuk pasif untuk judul. */
@@ -65,6 +66,7 @@ class AdminLog extends Model
         'kategori' => 'category',
         'voucher'  => 'confirmation_number',
         'moderasi' => 'shield_person',
+        'laporan'  => 'flag',
     ];
 
     /** Waktu aksi dalam WIB. */
@@ -105,6 +107,7 @@ class AdminLog extends Model
             'pengguna.tolak'      => 'Verifikasi Mahasiswa Ditolak',
             'pengguna.aktif'      => 'Akun Diaktifkan Kembali',
             'pengguna.nonaktif'   => 'Akun Dinonaktifkan',
+            'laporan.ubah'        => 'Status Laporan Diperbarui',
         ];
         if (isset($special[$this->action])) {
             return $special[$this->action];

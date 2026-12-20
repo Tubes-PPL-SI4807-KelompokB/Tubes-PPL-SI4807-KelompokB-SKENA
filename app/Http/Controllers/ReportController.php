@@ -2,98 +2,104 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\ReportRequest;
+use App\Models\ModerasiKonten;
 use App\Models\Report;
 use Illuminate\Http\Request;
-use App\Http\Requests\ReportRequest;
-use Illuminate\Support\Facades\Auth;
 
 /**
- * ReportController – PBI-18
+ * ReportController – PBI-18 Manajemen Laporan/Pengaduan (FR-24)
  * PIC: Aprilia
+ *
+ * Sisi pelapor: membuat, melihat, mengubah, dan menarik laporan miliknya sendiri.
+ * Laporan hanya bisa diubah atau ditarik selama statusnya masih "Baru".
+ * Penanganan oleh admin ada di Admin\ReportController.
  */
 class ReportController extends Controller
 {
-    /** PBI-18 – daftar laporan milik pengguna */
-    public function index()
+    public function index(Request $request)
     {
-        $reports = Report::where('reporter_id', Auth::id())
-            ->latest()
-            ->paginate(10);
+        $status = in_array($request->query('status'), Report::STATUSES, true) ? $request->query('status') : null;
 
-        return view('reports.index', compact('reports'));
+        $reports = Report::ownedBy($request->user()->id)
+            ->when($status, fn ($q) => $status === Report::BARU
+                ? $q->whereIn('status', [Report::BARU, 'pending'])
+                : $q->where('status', $status))
+            ->latest('id')
+            ->paginate(10)
+            ->withQueryString();
+
+        return view('reports.index', compact('reports', 'status'));
     }
 
-    /** PBI-18 – form tambah */
-    public function create()
+    public function create(Request $request)
     {
-        return view('reports.create');
+        $type = array_key_exists($request->query('jenis'), ModerasiKonten::TYPES) ? $request->query('jenis') : null;
+        $id   = ctype_digit((string) $request->query('konten')) ? (int) $request->query('konten') : null;
+
+        $report = new Report(['content_type' => $type, 'content_id' => $id]);
+
+        return view('reports.create', compact('report'));
     }
 
-    /** PBI-18 – simpan laporan */
     public function store(ReportRequest $request)
     {
-        Report::create([
-            'reporter_id' => Auth::id(),
-            'content_type' => $request->validated('content_type'),
-            'content_id' => $request->validated('content_id'),
-            'reason' => $request->validated('reason'),
-            'description' => $request->validated('description'),
-            'status' => 'baru',
+        $report = Report::create($request->safe()->only(['content_type', 'content_id', 'reason', 'description']) + [
+            'reporter_id' => $request->user()->id,
+            'status'      => Report::BARU,
         ]);
 
         return redirect()
-            ->route('reports.index')
-            ->with('success', 'Report berhasil ditambahkan.');
+            ->route('reports.show', $report)
+            ->with('success', "Laporan {$report->code} terkirim. Admin akan meninjaunya.");
     }
 
-    /** PBI-18 – detail */
-    public function show($id)
+    public function show(Request $request, Report $report)
     {
-        $report = Report::where('reporter_id', Auth::id())
-            ->findOrFail($id);
+        abort_unless((int) $report->reporter_id === (int) $request->user()->id, 404);
 
-        return view('reports.show', compact('report'));
+        $report->load('handler:id,name');
+
+        return view('reports.show', [
+            'report'  => $report,
+            'content' => $report->contentTitle(),
+        ]);
     }
 
-    /** PBI-18 – form edit */
-    public function edit($id)
+    public function edit(Request $request, Report $report)
     {
-        $report = Report::where('reporter_id', Auth::id())
-            ->findOrFail($id);
+        $this->ensureEditable($request, $report);
 
         return view('reports.edit', compact('report'));
     }
 
-    /** PBI-18 – update */
-    public function update(ReportRequest $request, $id)
+    public function update(ReportRequest $request, Report $report)
     {
-        $report = Report::where('reporter_id', Auth::id())
-            ->findOrFail($id);
+        $this->ensureEditable($request, $report);
 
-        $report->update(
-            $request->safe()->only([
-                'content_type',
-                'content_id',
-                'reason',
-                'description',
-            ])
-        );
+        $report->update($request->safe()->only(['content_type', 'content_id', 'reason', 'description']));
 
         return redirect()
-            ->route('reports.index')
-            ->with('success', 'Report berhasil diperbarui.');
+            ->route('reports.show', $report)
+            ->with('success', "Laporan {$report->code} diperbarui.");
     }
 
-    /** PBI-18 – hapus */
-    public function destroy($id)
+    public function destroy(Request $request, Report $report)
     {
-        $report = Report::where('reporter_id', Auth::id())
-            ->findOrFail($id);
+        $this->ensureEditable($request, $report);
 
+        $code = $report->code;
         $report->delete();
 
         return redirect()
             ->route('reports.index')
-            ->with('success', 'Report berhasil dihapus.');
+            ->with('success', "Laporan {$code} ditarik.");
+    }
+
+    /** Laporan orang lain tidak terlihat (404); laporan yang sudah diproses tidak bisa diubah (403). */
+    private function ensureEditable(Request $request, Report $report): void
+    {
+        abort_unless((int) $report->reporter_id === (int) $request->user()->id, 404);
+        abort_unless($report->isEditableBy($request->user()), 403, 'Laporan yang sudah ditinjau admin tidak bisa diubah atau ditarik.');
     }
 }

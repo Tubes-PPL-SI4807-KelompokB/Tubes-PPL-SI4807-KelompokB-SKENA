@@ -92,13 +92,13 @@ class Sprint1AlurTransaksiTest extends TestCase
     // ── Verifikasi mahasiswa (FR-02) ─────────────────────────
 
     #[Test]
-    public function akun_belum_terverifikasi_tidak_bisa_memesan_atau_menawarkan_jasa(): void
+    public function akun_pending_atau_ditolak_tidak_bisa_memesan_atau_menawarkan_jasa(): void
     {
-        $unverified = $this->makeUser('belum', 'Belum Verifikasi', 'unverified');
+        $rejected = $this->makeUser('tolak', 'Ditolak Admin', 'rejected');
         $pending    = $this->makeUser('pending', 'Menunggu Admin', 'pending');
 
-        $this->actingAs($unverified)->get(route('requests.create', ['service_id' => $this->service->id]))
-            ->assertRedirect(route('verification.notice'));
+        $this->actingAs($rejected)->get(route('requests.create', ['service_id' => $this->service->id]))
+            ->assertRedirect(route('dashboard'))->assertSessionHas('error');
         $this->actingAs($pending)->get(route('requests.create', ['service_id' => $this->service->id]))
             ->assertRedirect(route('dashboard'))->assertSessionHas('error');
         $this->actingAs($pending)->get(route('services.create'))->assertRedirect(route('dashboard'));

@@ -203,7 +203,7 @@
 @guest
     <section class="cta">
         <h2>Punya keahlian, atau butuh bantuan tugas?</h2>
-        <p>Daftar gratis dengan email kampusmu dan mulai bertransaksi dengan sesama mahasiswa.</p>
+        <p>Daftar gratis dan mulai bertransaksi dengan sesama mahasiswa.</p>
         <div class="hero-actions">
             <a class="btn-white" href="{{ route('register') }}">Daftar Sekarang <span class="go"><svg class="ic sm"><use href="#i-right"/></svg></span></a>
             <a class="btn-ghost" href="{{ route('login') }}">Masuk</a>
