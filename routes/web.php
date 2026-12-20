@@ -100,7 +100,18 @@ Route::middleware('auth')->group(function () {
     Route::resource('messages', MessageController::class)->only(['index', 'store', 'update', 'destroy']); // PBI-15
     Route::resource('reviews', ReviewController::class)->only(['index', 'store', 'update', 'destroy'])
         ->middlewareFor(['store', 'update'], 'verified.student');                                   // PBI-16
-    Route::resource('notifications', NotificationController::class)->only(['index', 'update']);    // PBI-17
+    Route::get('notifications', [NotificationController::class, 'index'])
+        ->name('notifications.index');
+    Route::patch('notifications/{id}', [NotificationController::class, 'update'])
+        ->whereNumber('id')
+        ->name('notifications.update');
+    Route::patch('notifications-read-all', [NotificationController::class, 'markAllAsRead'])
+        ->name('notifications.readAll');
+    Route::delete('notifications/{id}', [NotificationController::class, 'destroy'])
+        ->whereNumber('id')
+        ->name('notifications.destroy');
+    Route::delete('notifications-read', [NotificationController::class, 'destroyRead'])
+        ->name('notifications.destroyRead');   // PBI-17
     Route::resource('reports', ReportController::class);                                           // PBI-18
 });
 
