@@ -26,15 +26,26 @@ class NotificationTest extends TestCase
         ]);
     }
 
+    private function makeNotification(
+        User $user,
+        array $attributes = []
+    ): Notification {
+        return Notification::create(array_merge([
+            'user_id' => $user->id,
+            'title' => 'Notifikasi Pengujian',
+            'message' => 'Pesan untuk pengujian.',
+            'type' => 'pesanan',
+            'is_read' => false,
+        ], $attributes));
+    }
+
     #[Test]
     public function user_can_view_notifications(): void
     {
         $user = $this->makeUser();
 
-        Notification::create([
-            'user_id' => $user->id,
+        $this->makeNotification($user, [
             'title' => 'Pesanan Baru',
-            'message' => 'Kamu memiliki pesanan baru.',
         ]);
 
         $response = $this->actingAs($user)
@@ -50,10 +61,8 @@ class NotificationTest extends TestCase
         $user1 = $this->makeUser();
         $user2 = $this->makeUser();
 
-        Notification::create([
-            'user_id' => $user2->id,
+        $this->makeNotification($user2, [
             'title' => 'Notifikasi Rahasia',
-            'message' => 'Pesan milik user lain.',
         ]);
 
         $response = $this->actingAs($user1)
@@ -67,12 +76,7 @@ class NotificationTest extends TestCase
     public function user_can_mark_notification_as_read(): void
     {
         $user = $this->makeUser();
-
-        $notification = Notification::create([
-            'user_id' => $user->id,
-            'title' => 'Pesanan Baru',
-            'message' => 'Kamu memiliki pesanan baru.',
-        ]);
+        $notification = $this->makeNotification($user);
 
         $response = $this->actingAs($user)
             ->patch(route('notifications.update', $notification->id));
@@ -81,8 +85,167 @@ class NotificationTest extends TestCase
 
         $notification->refresh();
 
-        $this->assertTrue((bool) $notification->is_read);
+        $this->assertTrue($notification->is_read);
         $this->assertNotNull($notification->read_at);
+    }
+
+    #[Test]
+    public function user_can_mark_all_notifications_as_read(): void
+    {
+        $user = $this->makeUser();
+
+        $notification1 = $this->makeNotification($user);
+        $notification2 = $this->makeNotification($user);
+
+        $response = $this->actingAs($user)
+            ->patch(route('notifications.readAll'));
+
+        $response->assertRedirect(route('notifications.index'));
+
+        foreach ([$notification1, $notification2] as $notification) {
+            $notification->refresh();
+
+            $this->assertTrue($notification->is_read);
+            $this->assertNotNull($notification->read_at);
+        }
+    }
+
+    #[Test]
+    public function user_can_delete_own_notification(): void
+    {
+        $user = $this->makeUser();
+        $notification = $this->makeNotification($user);
+
+        $response = $this->actingAs($user)
+            ->delete(route('notifications.destroy', $notification->id));
+
+        $response->assertRedirect(route('notifications.index'));
+
+        $this->assertDatabaseMissing('notifications', [
+            'id' => $notification->id,
+        ]);
+    }
+
+    #[Test]
+    public function user_cannot_delete_other_users_notification(): void
+    {
+        $user1 = $this->makeUser();
+        $user2 = $this->makeUser();
+
+        $notification = $this->makeNotification($user2);
+
+        $response = $this->actingAs($user1)
+            ->delete(route('notifications.destroy', $notification->id));
+
+        $response->assertNotFound();
+
+        $this->assertDatabaseHas('notifications', [
+            'id' => $notification->id,
+        ]);
+    }
+
+    #[Test]
+    public function user_can_delete_all_read_notifications(): void
+    {
+        $user = $this->makeUser();
+
+        $readNotification = $this->makeNotification($user, [
+            'is_read' => true,
+            'read_at' => now(),
+        ]);
+
+        $unreadNotification = $this->makeNotification($user, [
+            'is_read' => false,
+        ]);
+
+        $response = $this->actingAs($user)
+            ->delete(route('notifications.destroyRead'));
+
+        $response->assertRedirect(route('notifications.index'));
+
+        $this->assertDatabaseMissing('notifications', [
+            'id' => $readNotification->id,
+        ]);
+
+        $this->assertDatabaseHas('notifications', [
+            'id' => $unreadNotification->id,
+        ]);
+    }
+
+    #[Test]
+    public function user_can_filter_unread_notifications(): void
+    {
+        $user = $this->makeUser();
+
+        $this->makeNotification($user, [
+            'title' => 'Notifikasi Belum Dibaca',
+            'is_read' => false,
+        ]);
+
+        $this->makeNotification($user, [
+            'title' => 'Notifikasi Sudah Dibaca',
+            'is_read' => true,
+            'read_at' => now(),
+        ]);
+
+        $response = $this->actingAs($user)
+            ->get(route('notifications.index', [
+                'status' => 'unread',
+            ]));
+
+        $response->assertStatus(200);
+        $response->assertSee('Notifikasi Belum Dibaca');
+        $response->assertDontSee('Notifikasi Sudah Dibaca');
+    }
+
+    #[Test]
+    public function user_can_filter_notifications_by_type(): void
+    {
+        $user = $this->makeUser();
+
+        $this->makeNotification($user, [
+            'title' => 'Notifikasi Pesanan',
+            'type' => 'pesanan',
+        ]);
+
+        $this->makeNotification($user, [
+            'title' => 'Notifikasi Pembayaran',
+            'type' => 'pembayaran',
+        ]);
+
+        $response = $this->actingAs($user)
+            ->get(route('notifications.index', [
+                'type' => 'pesanan',
+            ]));
+
+        $response->assertStatus(200);
+
+        $response->assertViewHas('notifications', function ($notifications) {
+            return $notifications->count() === 1
+                && $notifications->first()->title === 'Notifikasi Pesanan'
+                && $notifications->first()->type === 'pesanan';
+        });
+    }
+
+    #[Test]
+    public function user_cannot_delete_other_users_notifications_in_bulk(): void
+    {
+        $user1 = $this->makeUser();
+        $user2 = $this->makeUser();
+
+        $notification = $this->makeNotification($user2, [
+            'is_read' => true,
+            'read_at' => now(),
+        ]);
+
+        $response = $this->actingAs($user1)
+            ->delete(route('notifications.destroyRead'));
+
+        $response->assertRedirect(route('notifications.index'));
+
+        $this->assertDatabaseHas('notifications', [
+            'id' => $notification->id,
+        ]);
     }
 
     #[Test]
@@ -93,4 +256,3 @@ class NotificationTest extends TestCase
         $response->assertRedirect(route('login'));
     }
 }
-
