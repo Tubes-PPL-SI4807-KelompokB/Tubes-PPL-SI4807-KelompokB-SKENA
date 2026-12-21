@@ -21,17 +21,25 @@ class NotificationController extends Controller
             $query->unread();
         }
 
-        // Filter jenis notifikasi.
-        if ($request->filled('type') && $request->query('type') !== 'all') {
-            $query->where('type', $request->query('type'));
-        }
+        // Filter kelompok jenis (pesanan, pembayaran, ...), lihat Notification::CATEGORIES.
+        $type = $request->query('type');
+        $type = is_string($type) && isset(Notification::CATEGORIES[$type]) ? $type : null;
 
         $notifications = $query
+            ->ofCategory($type)
             ->latest()
             ->paginate(15)
             ->withQueryString();
 
-        return view('notifications.index', compact('notifications'));
+        $status   = $request->query('status') === 'unread' ? 'unread' : 'all';
+        $filtered = $status === 'unread' || $type !== null;
+
+        $unreadCount = Notification::where('user_id', Auth::id())->unread()->count();
+        $readCount   = Notification::where('user_id', Auth::id())->where('is_read', true)->count();
+
+        return view('notifications.index', compact(
+            'notifications', 'status', 'type', 'filtered', 'unreadCount', 'readCount'
+        ));
     }
 
     /**
