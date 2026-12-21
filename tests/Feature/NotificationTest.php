@@ -228,6 +228,58 @@ class NotificationTest extends TestCase
     }
 
     #[Test]
+    public function filter_jenis_mencocokkan_tipe_asli_dari_modul_lain(): void
+    {
+        $user = $this->makeUser();
+
+        foreach ([
+            'request_baru'         => 'Request masuk',
+            'work_progress'        => 'Status pengerjaan',
+            'pembayaran_masuk'     => 'Bukti bayar masuk',
+            'pembayaran_lunas'     => 'Pembayaran lunas',
+            'negosiasi_disepakati' => 'Negosiasi sepakat',
+            'message'              => 'Pesan baru',
+            'review'               => 'Ulasan baru',
+        ] as $type => $title) {
+            $this->makeNotification($user, ['type' => $type, 'title' => $title]);
+        }
+
+        $titlesFor = function (string $category) use ($user) {
+            $response = $this->actingAs($user)
+                ->get(route('notifications.index', ['type' => $category]))
+                ->assertOk();
+
+            return $response->viewData('notifications')->pluck('title')->sort()->values()->all();
+        };
+
+        $this->assertSame(['Request masuk', 'Status pengerjaan'], $titlesFor('pesanan'));
+        $this->assertSame(['Bukti bayar masuk', 'Pembayaran lunas'], $titlesFor('pembayaran'));
+        $this->assertSame(['Negosiasi sepakat'], $titlesFor('negosiasi'));
+        $this->assertSame(['Pesan baru'], $titlesFor('pesan'));
+        $this->assertSame(['Ulasan baru'], $titlesFor('lainnya'));
+
+        // Jenis tak dikenal diabaikan: semua notifikasi tetap tampil.
+        $this->assertCount(7, $titlesFor('ngawur'));
+    }
+
+    #[Test]
+    public function jenis_ditampilkan_dengan_label_dan_filter_kosong_punya_pesan_sendiri(): void
+    {
+        $user = $this->makeUser();
+        $this->makeNotification($user, ['type' => 'pembayaran_masuk', 'title' => 'Bukti bayar masuk']);
+
+        $this->actingAs($user)->get(route('notifications.index'))
+            ->assertOk()
+            ->assertSee('Pembayaran Masuk')
+            ->assertDontSee('Pembayaran_masuk');
+
+        $this->actingAs($user)->get(route('notifications.index', ['type' => 'negosiasi']))
+            ->assertOk()
+            ->assertSee('Tidak ada notifikasi yang cocok')
+            ->assertDontSee('Belum ada notifikasi');
+    }
+
+    #[Test]
     public function user_cannot_delete_other_users_notifications_in_bulk(): void
     {
         $user1 = $this->makeUser();

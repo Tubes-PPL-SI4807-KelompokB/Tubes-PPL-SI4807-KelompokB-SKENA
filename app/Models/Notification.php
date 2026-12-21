@@ -32,6 +32,39 @@ class Notification extends Model
         'read_at' => 'datetime',
     ];
 
+    /**
+     * Kelompok jenis untuk filter halaman notifikasi. Kolom `type` diisi modul pengirim
+     * (mis. `request_baru`, `pembayaran_lunas`), jadi tiap kelompok dicocokkan lewat awalan.
+     * 'lainnya' = semua jenis yang tidak masuk kelompok mana pun.
+     */
+    public const CATEGORIES = [
+        'pesanan'    => ['label' => 'Pesanan',    'prefixes' => ['request_', 'work_progress', 'pesanan', 'order']],
+        'pembayaran' => ['label' => 'Pembayaran', 'prefixes' => ['pembayaran', 'payment']],
+        'negosiasi'  => ['label' => 'Negosiasi',  'prefixes' => ['negosiasi', 'negotiation']],
+        'pesan'      => ['label' => 'Pesan',      'prefixes' => ['message', 'pesan']],
+        'lainnya'    => ['label' => 'Lainnya',    'prefixes' => []],
+    ];
+
+    /** Label yang ditampilkan untuk tiap jenis; jenis lain memakai versi rapi dari kodenya. */
+    public const TYPE_LABELS = [
+        'request_baru'          => 'Request Baru',
+        'request_diterima'      => 'Request Diterima',
+        'request_ditolak'       => 'Request Ditolak',
+        'request_dibatalkan'    => 'Request Dibatalkan',
+        'work_progress'         => 'Status Pengerjaan',
+        'pembayaran_masuk'      => 'Pembayaran Masuk',
+        'pembayaran_lunas'      => 'Pembayaran Lunas',
+        'pembayaran_ditolak'    => 'Pembayaran Ditolak',
+        'negosiasi_baru'        => 'Negosiasi Baru',
+        'negosiasi_diperbarui'  => 'Negosiasi Diperbarui',
+        'negosiasi_disepakati'  => 'Negosiasi Disepakati',
+        'negosiasi_ditolak'     => 'Negosiasi Ditolak',
+        'negosiasi_ditarik'     => 'Negosiasi Ditarik',
+        'message'               => 'Pesan',
+        'review'                => 'Ulasan',
+        'report'                => 'Laporan',
+    ];
+
     public function user()
     {
         return $this->belongsTo(User::class);
@@ -40,6 +73,39 @@ class Notification extends Model
     public function scopeUnread(Builder $query): Builder
     {
         return $query->where('is_read', false);
+    }
+
+    /** Saring berdasarkan kelompok jenis (kunci CATEGORIES); kunci tak dikenal diabaikan. */
+    public function scopeOfCategory(Builder $query, ?string $category): Builder
+    {
+        if (! $category || ! isset(self::CATEGORIES[$category])) {
+            return $query;
+        }
+
+        $matchAny = function (Builder $q, array $prefixes) {
+            foreach ($prefixes as $prefix) {
+                $q->orWhere('type', 'like', $prefix . '%');
+            }
+        };
+
+        if ($category === 'lainnya') {
+            $known = collect(self::CATEGORIES)->pluck('prefixes')->flatten()->all();
+
+            return $query->where(fn (Builder $q) => $q->whereNull('type')
+                ->orWhereNot(fn (Builder $q) => $matchAny($q, $known)));
+        }
+
+        return $query->where(fn (Builder $q) => $matchAny($q, self::CATEGORIES[$category]['prefixes']));
+    }
+
+    public function getTypeLabelAttribute(): ?string
+    {
+        if (! $this->type) {
+            return null;
+        }
+
+        return self::TYPE_LABELS[$this->type]
+            ?? \Illuminate\Support\Str::of($this->type)->replace(['_', '.'], ' ')->title()->toString();
     }
 
     /**
