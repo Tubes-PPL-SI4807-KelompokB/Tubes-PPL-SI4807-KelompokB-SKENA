@@ -66,11 +66,18 @@ class PaymentTest extends TestCase
         ]);
     }
 
+    private function fakePng(string $name = 'bukti.png'): UploadedFile
+    {
+        $png1x1 = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=');
+
+        return UploadedFile::fake()->createWithContent($name, $png1x1);
+    }
+
     private function upload(?User $as = null, ?UploadedFile $file = null)
     {
         return $this->actingAs($as ?? $this->seeker)->post(route('payments.store'), [
             'order_id' => $this->order->id,
-            'proof'    => $file ?? UploadedFile::fake()->image('bukti.png'),
+            'proof'    => $file ?? $this->fakePng(),
         ]);
     }
 
@@ -132,7 +139,8 @@ class PaymentTest extends TestCase
         $this->upload(file: UploadedFile::fake()->create('catatan.txt', 5, 'text/plain'))
             ->assertSessionHasErrors(['proof' => 'Format file harus JPG, PNG, atau PDF.']);
 
-        $this->upload(file: UploadedFile::fake()->image('besar.jpg')->size(3000))
+        $largeJpg = UploadedFile::fake()->createWithContent('besar.jpg', "\xFF\xD8\xFF\xE0" . str_repeat("\0", 3000 * 1024));
+        $this->upload(file: $largeJpg)
             ->assertSessionHasErrors(['proof' => 'Ukuran file maksimal 2 MB.']);
 
         $this->actingAs($this->seeker)->post(route('payments.store'), ['order_id' => $this->order->id])
