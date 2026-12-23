@@ -7,6 +7,7 @@ use App\Models\Message;
 use App\Models\Order;
 use App\Services\NotificationService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 
 class MessageController extends Controller
 {
@@ -39,26 +40,88 @@ class MessageController extends Controller
             });
         }
 
-        $conversations = $query->get();
+        $orders = $query->get();
+        $rooms  = $this->groupIntoRooms($orders, (int) $user->id);
 
+        // Room dipilih lewat ?room=, atau lewat ?order_id= (tautan dari halaman pesanan).
         $selectedOrderId = (int) $request->input('order_id', 0);
-        $activeOrder = $selectedOrderId > 0
-            ? $conversations->firstWhere('id', $selectedOrderId)
-            : $conversations->first();
+        $roomKey         = (string) $request->input('room', '');
 
-        if ($activeOrder) {
-            Message::where('order_id', $activeOrder->id)
+        $activeRoom = $rooms->firstWhere('key', $roomKey)
+            ?? ($selectedOrderId > 0 ? $rooms->first(fn ($r) => $r->orders->contains('id', $selectedOrderId)) : null)
+            ?? $rooms->first();
+
+        // Pesanan yang dipakai saat mengirim pesan: yang diminta, pesanan dari pesan terakhir,
+        // atau pesanan terbaru di room itu.
+        $activeOrder = $activeRoom
+            ? ($activeRoom->orders->firstWhere('id', $selectedOrderId)
+                ?? $activeRoom->orders->firstWhere('id', $activeRoom->lastMessage?->order_id)
+                ?? $activeRoom->orders->first())
+            : null;
+
+        if ($activeRoom) {
+            $unreadIds = $activeRoom->messages
                 ->where('sender_id', '!=', $user->id)
                 ->whereNull('read_at')
-                ->update(['read_at' => now()]);
+                ->pluck('id');
+
+            if ($unreadIds->isNotEmpty()) {
+                Message::whereIn('id', $unreadIds)->update(['read_at' => now()]);
+                $activeRoom->unread = 0;
+            }
         }
 
-        $totalUnread = Message::whereIn('order_id', $conversations->pluck('id'))
-            ->where('sender_id', '!=', $user->id)
-            ->whereNull('read_at')
-            ->count();
+        $totalUnread = $rooms->sum('unread');
 
-        return view('messages.index', compact('conversations', 'activeOrder', 'search', 'totalUnread'));
+        return view('messages.index', compact('rooms', 'activeRoom', 'activeOrder', 'search', 'totalUnread'));
+    }
+
+    /**
+     * Satukan pesanan per pasangan akun (pencari ↔ penyedia) menjadi satu room,
+     * seperti chat pribadi. Setiap pesan tetap tercatat pada pesanannya.
+     */
+    private function groupIntoRooms(Collection $orders, int $userId): Collection
+    {
+        return $orders
+            ->filter(fn (Order $o) => $o->service?->provider_id !== null)
+            ->groupBy(function (Order $o) {
+                $pair = [(int) $o->seeker_id, (int) $o->service->provider_id];
+                sort($pair);
+
+                return implode('-', $pair);
+            })
+            ->map(function (Collection $orders, string $key) use ($userId) {
+                $first    = $orders->first();
+                $seeker   = $first->seeker;
+                $provider = $first->service->provider;
+                $isParty  = in_array($userId, [(int) $seeker?->id, (int) $provider?->id], true);
+                $partner  = (int) $seeker?->id === $userId ? $provider : $seeker;
+
+                // Peran lawan bicara bisa berbeda antar pesanan (dia penyedia di satu jasa, pencari di jasa lain).
+                $roles = $orders->map(fn (Order $o) => (int) $o->seeker_id === $userId ? 'Penyedia Jasa' : 'Pencari Jasa')->unique();
+
+                $messages = $orders->flatMap->messages
+                    ->sortBy([['created_at', 'asc'], ['id', 'asc']])
+                    ->values();
+
+                $last = $messages->last();
+
+                return (object) [
+                    'key'          => $key,
+                    'title'        => $isParty
+                        ? ($partner?->name ?? 'Pengguna SKENA')
+                        : ($seeker?->name ?? 'Pengguna') . ' & ' . ($provider?->name ?? 'Pengguna'),
+                    'partner'      => $isParty ? $partner : null,
+                    'partnerRole'  => $isParty ? $roles->implode(' & ') : 'Pencari & Penyedia Jasa',
+                    'orders'       => $orders->values(),
+                    'messages'     => $messages,
+                    'lastMessage'  => $last,
+                    'lastActivity' => $last?->created_at ?? $first->created_at,
+                    'unread'       => $messages->where('sender_id', '!=', $userId)->whereNull('read_at')->count(),
+                ];
+            })
+            ->sortByDesc(fn ($room) => $room->lastActivity?->getTimestamp() ?? 0)
+            ->values();
     }
 
     public function store(MessageRequest $request)

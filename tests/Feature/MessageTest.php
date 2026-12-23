@@ -194,4 +194,123 @@ class MessageTest extends TestCase
             ->delete(route('messages.destroy', $msg->id))
             ->assertForbidden();
     }
+
+    /** Pesanan kedua antara pasangan yang sama, untuk jasa lain milik penyedia. */
+    private function secondOrderSamePair(): Order
+    {
+        $service = Service::create([
+            'provider_id' => $this->provider->id,
+            'category_id' => $this->order->service->category_id,
+            'judul' => 'Edit Video Reels',
+            'deskripsi' => 'Jasa edit video.',
+            'harga' => 30000,
+            'durasi' => '3 hari',
+            'status' => 'aktif',
+        ]);
+
+        $req = ServiceRequest::create([
+            'seeker_id' => $this->seeker->id,
+            'service_id' => $service->id,
+            'kebutuhan' => 'Edit 3 video reels.',
+            'tanggal' => now()->addDays(5)->toDateString(),
+            'status' => ServiceRequest::ACCEPTED,
+        ]);
+
+        return Order::create([
+            'request_id' => $req->id,
+            'seeker_id' => $this->seeker->id,
+            'service_id' => $service->id,
+            'harga_final' => 30000,
+            'status' => Order::DIKERJAKAN,
+        ]);
+    }
+
+    #[Test]
+    public function beberapa_pesanan_dengan_orang_yang_sama_tampil_dalam_satu_room(): void
+    {
+        $second = $this->secondOrderSamePair();
+
+        Message::create(['order_id' => $this->order->id, 'sender_id' => $this->provider->id, 'message' => 'Slide sudah jadi ya.']);
+        Message::create(['order_id' => $second->id, 'sender_id' => $this->provider->id, 'message' => 'Video pertama sedang dirender.']);
+
+        $response = $this->actingAs($this->seeker)->get(route('messages.index'));
+
+        $response->assertOk()
+            ->assertViewHas('rooms', fn ($rooms) => $rooms->count() === 1 && $rooms->first()->orders->count() === 2)
+            ->assertSee('2 pesanan bersama')
+            ->assertSee('Slide sudah jadi ya.')
+            ->assertSee('Video pertama sedang dirender.')
+            ->assertSee($this->order->code)
+            ->assertSee($second->code)
+            ->assertSee('Tentang pesanan');
+
+        // Semua pesan dari kedua pesanan ditandai terbaca saat room dibuka.
+        $this->assertSame(0, Message::whereNull('read_at')->count());
+    }
+
+    #[Test]
+    public function tautan_dari_pesanan_membuka_room_dan_memilih_pesanan_itu(): void
+    {
+        $second = $this->secondOrderSamePair();
+
+        $this->actingAs($this->seeker)
+            ->get(route('messages.index', ['order_id' => $this->order->id]))
+            ->assertOk()
+            ->assertViewHas('activeOrder', fn ($o) => $o->id === $this->order->id)
+            ->assertViewHas('activeRoom', fn ($r) => $r->orders->contains('id', $second->id));
+    }
+
+    #[Test]
+    public function pesan_dikirim_dari_room_tercatat_pada_pesanan_yang_dipilih(): void
+    {
+        $second = $this->secondOrderSamePair();
+
+        $this->actingAs($this->seeker)
+            ->post(route('messages.store'), ['order_id' => $second->id, 'message' => 'Untuk video ya kak.'])
+            ->assertRedirect(route('messages.index', ['order_id' => $second->id]));
+
+        $this->assertDatabaseHas('messages', [
+            'order_id' => $second->id,
+            'sender_id' => $this->seeker->id,
+            'message' => 'Untuk video ya kak.',
+        ]);
+    }
+
+    #[Test]
+    public function room_dengan_orang_berbeda_tetap_terpisah(): void
+    {
+        $service = Service::create([
+            'provider_id' => $this->outsider->id,
+            'category_id' => $this->order->service->category_id,
+            'judul' => 'Tutor SQL',
+            'deskripsi' => 'Les SQL.',
+            'harga' => 25000,
+            'durasi' => '1 hari',
+            'status' => 'aktif',
+        ]);
+        $req = ServiceRequest::create([
+            'seeker_id' => $this->seeker->id,
+            'service_id' => $service->id,
+            'kebutuhan' => 'Belajar JOIN.',
+            'tanggal' => now()->addDays(2)->toDateString(),
+            'status' => ServiceRequest::ACCEPTED,
+        ]);
+        Order::create([
+            'request_id' => $req->id,
+            'seeker_id' => $this->seeker->id,
+            'service_id' => $service->id,
+            'harga_final' => 25000,
+            'status' => Order::DIKERJAKAN,
+        ]);
+
+        $this->actingAs($this->seeker)->get(route('messages.index'))
+            ->assertOk()
+            ->assertViewHas('rooms', fn ($rooms) => $rooms->count() === 2);
+
+        // Penyedia pertama tidak melihat room seeker dengan orang lain.
+        $this->actingAs($this->provider)->get(route('messages.index'))
+            ->assertOk()
+            ->assertViewHas('rooms', fn ($rooms) => $rooms->count() === 1)
+            ->assertDontSee('Tutor SQL');
+    }
 }
