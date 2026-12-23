@@ -33,6 +33,7 @@
     $existingPayment = $payment ?? null;
     $hasProof = $existingPayment && $existingPayment->proof_path;
     $isWaiting = $existingPayment && $existingPayment->status === 'menunggu_konfirmasi';
+    $isRejected = $existingPayment && $existingPayment->status === 'ditolak';
 @endphp
 
 <div class="grid grid-cols-2 gap-[18px] items-start">
@@ -106,10 +107,10 @@
                     <span class="w-[7px] h-[7px] rounded-full bg-warning"></span>
                     Menunggu Konfirmasi
                 </span>
-            @elseif($hasProof)
-                <span class="inline-flex items-center gap-2 h-8 px-[14px] rounded-full font-semibold text-[13px] bg-warning-container text-on-warning-container">
-                    <span class="w-[7px] h-[7px] rounded-full bg-warning"></span>
-                    Menunggu Konfirmasi
+            @elseif($isRejected)
+                <span class="inline-flex items-center gap-2 h-8 px-[14px] rounded-full font-semibold text-[13px] bg-error-container text-on-error-container">
+                    <span class="w-[7px] h-[7px] rounded-full bg-error"></span>
+                    Bukti Ditolak
                 </span>
             @else
                 <span class="inline-flex items-center gap-2 h-8 px-[14px] rounded-full font-semibold text-[13px] bg-tint text-on-surface-variant">
@@ -118,6 +119,16 @@
                 </span>
             @endif
         </div>
+
+        @if($isRejected)
+            <div class="rounded-[18px] bg-error-container text-on-error-container p-4 text-[14px]" role="alert">
+                <div class="font-semibold">Bukti sebelumnya ditolak penyedia.</div>
+                @if($existingPayment->rejection_note)
+                    <p class="mt-1">Alasan: {{ $existingPayment->rejection_note }}</p>
+                @endif
+                <p class="mt-1">Unggah bukti transfer yang sesuai lalu kirim ulang.</p>
+            </div>
+        @endif
 
         @if(!$isWaiting)
         <form

@@ -159,6 +159,10 @@ class PaymentTest extends TestCase
         $this->actingAs($this->seeker)->get(route('payments.index', ['filter' => 'ditolak']))
             ->assertSee('Unggah Ulang')->assertSee($this->order->code);
 
+        // Halaman bayar menampilkan status Ditolak beserta alasannya.
+        $this->actingAs($this->seeker)->get(route('payments.create', ['order_id' => $this->order->id]))
+            ->assertSee('Bukti Ditolak')->assertSee('Alasan: Nominal belum masuk.');
+
         $this->upload()->assertRedirect(route('payments.index'));
         $this->assertSame(Payment::STATUS_MENUNGGU_KONFIRMASI, $payment->fresh()->status);
         $this->assertNull($payment->fresh()->rejection_note);
