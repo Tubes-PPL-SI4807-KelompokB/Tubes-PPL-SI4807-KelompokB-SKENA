@@ -480,6 +480,10 @@ html{scroll-padding-top:120px}
 .browse-bar .chips .tab span{font-size:12px;font-weight:600;color:var(--soft)}
 .browse-bar .chips .tab[aria-current="true"]{background:var(--p);border-color:transparent;color:#fff;font-weight:600}
 .browse-bar .chips .tab[aria-current="true"] span{color:rgba(255,255,255,.8)}
+.browse-bar .price-filter{flex-basis:100%;display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px;border:0;margin:0;padding:0}
+.price-filter label{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600;flex:1 1 130px;max-width:180px}
+.price-filter input,.price-filter select{height:44px;width:100%;border:1px solid var(--line);border-radius:12px;padding:0 14px;font:inherit;font-weight:400;background:#fff}
+.price-filter input:focus,.price-filter select:focus{outline:none;border-color:var(--p2);box-shadow:0 0 0 3px rgba(115,165,202,.25)}
 .browse-results{padding-top:20px}
 .result-line{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
 .result-line h2{font-size:18px;font-weight:600}
@@ -490,6 +494,7 @@ html{scroll-padding-top:120px}
   .browse-bar .search{flex-basis:100%;max-width:none;order:0}
   .browse-bar .sort{order:1;height:44px}
   .browse-bar .chips{order:2}
+  .browse-bar .price-filter{order:3}
 }
 
 /* Drawer berkelompok (Transaksi / Toko Saya): badge di kanan, pemisah sebelum Profil */
