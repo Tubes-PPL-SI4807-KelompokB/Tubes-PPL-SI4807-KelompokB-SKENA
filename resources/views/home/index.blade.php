@@ -47,7 +47,7 @@
 {{-- BARIS KONTROL (menempel di bawah header) --}}
 <form class="browse-bar subbar" method="GET" action="{{ route('home') }}" role="search">
     @if($cat)<input type="hidden" name="kategori" value="{{ $cat }}">@endif
-    @foreach(['kategori_id' => $categoryId, 'harga_min' => $minPrice, 'harga_max' => $maxPrice, 'rating_min' => $minRating, 'durasi' => $duration] as $filterName => $filterValue)
+    @foreach(['kategori_id' => $categoryId, 'durasi' => $duration] as $filterName => $filterValue)
         @if($filterValue !== null && $filterValue !== '')
             <input type="hidden" name="{{ $filterName }}" value="{{ $filterValue }}">
         @endif
@@ -72,6 +72,27 @@
             <a class="tab" href="{{ $link(['kategori' => $slug, 'kategori_id' => null]) }}" @if($cat === $slug && !$categoryId) aria-current="true" @endif>{{ $label }} <span>{{ $counts[$slug] ?? 0 }}</span></a>
         @endforeach
     </nav>
+    <fieldset class="price-filter">
+        <legend class="sr-only">Filter harga dan rating</legend>
+        <label>
+            <span>Harga min.</span>
+            <input type="number" name="harga_min" value="{{ $minPrice }}" min="0" step="1000" inputmode="numeric" placeholder="Rp0">
+        </label>
+        <label>
+            <span>Harga maks.</span>
+            <input type="number" name="harga_max" value="{{ $maxPrice }}" min="0" step="1000" inputmode="numeric" placeholder="Tanpa batas">
+        </label>
+        <label>
+            <span>Rating min.</span>
+            <select name="rating_min">
+                <option value="">Semua</option>
+                @foreach(range(1, 5) as $star)
+                    <option value="{{ $star }}" @selected($minRating === $star)>{{ $star }} ke atas</option>
+                @endforeach
+            </select>
+        </label>
+        <button type="submit" class="btn-line">Terapkan Filter</button>
+    </fieldset>
 </form>
 
 @if($activeFilters)
