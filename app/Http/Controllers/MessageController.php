@@ -152,7 +152,31 @@ class MessageController extends Controller
             );
         }
 
+        if ($request->expectsJson()) {
+            // Pemisah tanggal/pesanan hanya disisipkan bila berbeda dari pesan terakhir di layar.
+            $date      = $msg->created_at?->timezone('Asia/Jakarta')->format('Y-m-d');
+            $newDate   = $date !== (string) $request->input('last_date', '');
+            $showOrder = $request->boolean('multi')
+                && ($newDate || (int) $request->input('last_order_id') !== (int) $order->id);
+
+            return response()->json([
+                'html' => view('messages._item', [
+                    'msg'        => $msg,
+                    'dateLabel'  => $newDate ? $msg->chatDateLabel() : null,
+                    'orderLabel' => $showOrder ? ($order->service?->judul ?? 'Pesanan') . ' · ' . $order->code : null,
+                ])->render(),
+            ], 201);
+        }
+
         return redirect()->route('messages.index', ['order_id' => $order->id]);
+    }
+
+    /** Gelembung pesan saja (tanpa pemisah), untuk mengganti pesan yang diubah/dihapus di tempat. */
+    private function bubbleJson(Message $message)
+    {
+        return response()->json([
+            'html' => view('messages._item', ['msg' => $message, 'dateLabel' => null, 'orderLabel' => null])->render(),
+        ]);
     }
 
     public function update(Request $request, $id)
@@ -180,11 +204,15 @@ class MessageController extends Controller
             'edited_at' => now(),
         ]);
 
+        if ($request->expectsJson()) {
+            return $this->bubbleJson($message);
+        }
+
         return redirect()->route('messages.index', ['order_id' => $message->order_id])
             ->with('success', 'Pesan berhasil diubah.');
     }
 
-    public function destroy($id)
+    public function destroy(Request $request, $id)
     {
         $user    = auth()->user();
         $message = Message::with('order')->findOrFail($id);
@@ -198,6 +226,10 @@ class MessageController extends Controller
         $message->update([
             'deleted_at' => now(),
         ]);
+
+        if ($request->expectsJson()) {
+            return $this->bubbleJson($message);
+        }
 
         return redirect()->route('messages.index', ['order_id' => $message->order_id])
             ->with('success', 'Pesan berhasil dihapus.');

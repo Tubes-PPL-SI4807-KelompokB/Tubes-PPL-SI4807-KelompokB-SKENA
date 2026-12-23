@@ -313,4 +313,44 @@ class MessageTest extends TestCase
             ->assertViewHas('rooms', fn ($rooms) => $rooms->count() === 1)
             ->assertDontSee('Tutor SQL');
     }
+
+    #[Test]
+    public function kirim_ubah_hapus_lewat_fetch_mengembalikan_gelembung_tanpa_redirect(): void
+    {
+        $sent = $this->actingAs($this->seeker)
+            ->postJson(route('messages.store'), [
+                'order_id' => $this->order->id,
+                'message'  => 'Kak, file-nya sudah aku kirim.',
+                'last_date' => '',
+            ]);
+
+        $sent->assertCreated()->assertJsonStructure(['html']);
+        $this->assertStringContainsString('Kak, file-nya sudah aku kirim.', $sent->json('html'));
+        $this->assertStringContainsString('Hari ini', $sent->json('html'));
+
+        $msg = Message::latest('id')->first();
+
+        // Pesan kedua di hari yang sama tidak membawa pemisah tanggal lagi.
+        $second = $this->actingAs($this->seeker)->postJson(route('messages.store'), [
+            'order_id'  => $this->order->id,
+            'message'   => 'Satu lagi.',
+            'last_date' => now('Asia/Jakarta')->format('Y-m-d'),
+        ]);
+        $this->assertStringNotContainsString('Hari ini', $second->json('html'));
+
+        $edited = $this->actingAs($this->seeker)
+            ->patchJson(route('messages.update', $msg->id), ['message' => 'File-nya sudah aku kirim ulang.']);
+        $edited->assertOk();
+        $this->assertStringContainsString('File-nya sudah aku kirim ulang.', $edited->json('html'));
+        $this->assertStringContainsString('(diubah)', $edited->json('html'));
+
+        $deleted = $this->actingAs($this->seeker)->deleteJson(route('messages.destroy', $msg->id));
+        $deleted->assertOk();
+        $this->assertStringContainsString('Pesan dihapus', $deleted->json('html'));
+
+        $this->actingAs($this->seeker)
+            ->postJson(route('messages.store'), ['order_id' => $this->order->id, 'message' => ''])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('message');
+    }
 }

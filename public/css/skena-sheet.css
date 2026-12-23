@@ -615,15 +615,24 @@ a.rounded-full,button.rounded-full,.dialog .acts>*{
 @keyframes sk-pop{from{opacity:0;scale:.94;translate:0 8px}}
 @keyframes sk-rise{from{opacity:0;translate:0 12px}}
 
-/* Perpindahan halaman: crossfade lembut (Chrome, Edge, Safari 18.2+); header tetap diam */
+/*
+ * Perpindahan halaman: halaman baru memudar di atas halaman lama tanpa bergeser
+ * (Chrome, Edge, Safari 18.2+). Sebelumnya halaman lama memudar habis lalu halaman
+ * baru naik 10px dan header ikut berubah ukuran, sehingga terasa seperti guncangan.
+ * Header tidak ikut dianimasikan: ia langsung tampil di posisi barunya.
+ */
 @view-transition{navigation:auto}
 .topbar{view-transition-name:skena-topbar}
-::view-transition-old(root){animation:sk-page-out .16s ease both}
-::view-transition-new(root){animation:sk-page-in .28s var(--ease-out) both}
-@keyframes sk-page-out{to{opacity:0}}
-@keyframes sk-page-in{from{opacity:0;translate:0 10px}}
+::view-transition-group(skena-topbar),
+::view-transition-old(skena-topbar),
+::view-transition-new(skena-topbar){animation:none}
+::view-transition-old(skena-topbar){display:none}
+::view-transition-old(root){animation:none}
+::view-transition-new(root){animation:sk-fade .18s ease-out both}
 
-@media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+/* Gulir halus hanya untuk lompatan ke jangkar (#...) di halaman yang sama, bukan saat
+   browser memulihkan posisi gulir setelah kembali/memuat ulang halaman. */
+@media (prefers-reduced-motion:no-preference){html:focus-within{scroll-behavior:smooth}}
 
 /* Pengguna yang mengurangi gerak: tanpa geser/skala, cukup perubahan instan atau pudar singkat */
 @media (prefers-reduced-motion:reduce){

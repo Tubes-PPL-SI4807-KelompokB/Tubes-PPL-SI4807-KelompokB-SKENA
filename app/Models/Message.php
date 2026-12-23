@@ -51,6 +51,18 @@ class Message extends Model
         return $this->deleted_at !== null;
     }
 
+    /** Label pemisah tanggal di room chat (WIB): Hari ini, Kemarin, atau tanggalnya. */
+    public function chatDateLabel(): string
+    {
+        $at = $this->created_at?->timezone('Asia/Jakarta');
+
+        if (!$at) {
+            return '';
+        }
+
+        return $at->isToday() ? 'Hari ini' : ($at->isYesterday() ? 'Kemarin' : $at->translatedFormat('d M Y'));
+    }
+
     public function displayText(): string
     {
         return $this->isDeleted() ? 'Pesan dihapus' : (string) $this->message;

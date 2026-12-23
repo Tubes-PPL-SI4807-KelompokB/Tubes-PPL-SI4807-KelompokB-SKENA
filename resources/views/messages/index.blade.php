@@ -91,20 +91,12 @@
         </div>
 
         <div class="lg:col-span-8 flex flex-col min-h-0"
-             x-data="{
+             x-data="chatRoom({
                 baseUrl: @js(url('messages')),
+                multi: @js($activeRoom && $activeRoom->orders->count() > 1),
                 editId: @js(old('editing_message_id') ? (int) old('editing_message_id') : null),
                 editText: @js(old('message', '')),
-                startEdit(id, text) {
-                    this.editId = id;
-                    this.editText = text;
-                    this.$nextTick(() => this.$refs.msgInput?.focus());
-                },
-                cancelEdit() {
-                    this.editId = null;
-                    this.editText = '';
-                }
-             }">
+             })">
             @if($activeRoom)
                 @php
                     $partner     = $activeRoom->partner;
@@ -144,7 +136,7 @@
 
                 <div class="flex-1 p-6 flex flex-col gap-3.5 bg-surface overflow-y-auto" id="chatThread">
                     @if($activeRoom->messages->isEmpty())
-                        <div class="flex-1 flex flex-col items-center justify-center text-center gap-2.5">
+                        <div data-chat-empty class="flex-1 flex flex-col items-center justify-center text-center gap-2.5">
                             <span class="w-14 h-14 rounded-full bg-tint text-primary grid place-items-center msr" style="font-size:26px">chat_bubble</span>
                             <span class="font-semibold text-[16px] text-on-surface">Belum ada pesan.</span>
                             <span class="text-[14px] text-on-surface-muted">Mulai percakapan dengan {{ $activeRoom->partner?->name ?? 'lawan bicaramu' }}.</span>
@@ -153,89 +145,25 @@
                         @php $lastDate = null; $lastOrderId = null; @endphp
                         @foreach($activeRoom->messages as $msg)
                             @php
-                                $msgAt   = $msg->created_at?->timezone('Asia/Jakarta');
-                                $msgDate = $msgAt?->format('Y-m-d');
-                                $isMine  = (int) $msg->sender_id === (int) auth()->id();
+                                $msgDate  = $msg->created_at?->timezone('Asia/Jakarta')->format('Y-m-d');
+                                $newDate  = $msgDate !== $lastDate;
                                 $msgOrder = $activeRoom->orders->firstWhere('id', $msg->order_id);
+                                $showOrder = $multiOrder && $msgOrder && ($newDate || $msg->order_id !== $lastOrderId);
+                                $lastDate = $msgDate;
+                                $lastOrderId = $msg->order_id;
                             @endphp
-
-                            @if($msgDate !== $lastDate)
-                                @php
-                                    $dateLabel = $msgAt?->isToday()
-                                        ? 'Hari ini'
-                                        : ($msgAt?->isYesterday() ? 'Kemarin' : $msgAt?->translatedFormat('d M Y'));
-                                    $lastDate = $msgDate;
-                                    $lastOrderId = null;
-                                @endphp
-                                <div class="flex items-center gap-3 font-semibold text-[12px] text-on-surface-muted my-1">
-                                    <div class="h-px bg-border flex-1"></div>
-                                    {{ $dateLabel }}
-                                    <div class="h-px bg-border flex-1"></div>
-                                </div>
-                            @endif
-
-                            @if($multiOrder && $msgOrder && $msg->order_id !== $lastOrderId)
-                                <div class="flex justify-center">
-                                    <span class="h-7 px-3 rounded-full bg-white border border-border inline-flex items-center gap-1.5 font-semibold text-[12px] text-on-surface-muted">
-                                        <span class="msr text-primary" style="font-size:14px">receipt_long</span>
-                                        {{ $msgOrder->service?->judul ?? 'Pesanan' }} · {{ $msgOrder->code }}
-                                    </span>
-                                </div>
-                            @endif
-                            @php $lastOrderId = $msg->order_id; @endphp
-
-                            <div class="relative flex flex-col gap-1 max-w-[75%] {{ $isMine ? 'self-end items-end' : 'self-start items-start' }}"
-                                 x-data="{ openMenu: false }"
-                                 @click.outside="openMenu = false">
-                                <div class="flex items-center gap-2 {{ $isMine ? 'flex-row-reverse' : '' }}">
-                                    <div class="px-4 py-3 text-[15px] leading-relaxed
-                                        {{ $msg->isDeleted()
-                                            ? 'bg-surface-dim text-on-surface-muted italic rounded-[18px]'
-                                            : ($isMine
-                                                ? 'bg-primary text-white rounded-[18px_18px_6px_18px]'
-                                                : 'bg-white text-on-surface border border-border rounded-[18px_18px_18px_6px]') }}">
-                                        {{ $msg->displayText() }}
-                                    </div>
-
-                                    @if($isMine && !$msg->isDeleted())
-                                        <button type="button"
-                                                @click="openMenu = !openMenu"
-                                                aria-label="Opsi pesan"
-                                                class="w-7 h-7 rounded-full grid place-items-center text-on-surface-muted bg-white border border-border hover:text-primary cursor-pointer shrink-0">
-                                            <span class="msr" style="font-size:16px">more_horiz</span>
-                                        </button>
-                                    @endif
-                                </div>
-
-                                <span class="text-[11px] text-on-surface-muted">
-                                    {{ $msgAt?->format('H.i') }}
-                                    @if($msg->isEdited()) (diubah) @endif
-                                </span>
-
-                                @if($isMine && !$msg->isDeleted())
-                                    <div x-show="openMenu" x-cloak role="menu"
-                                         class="absolute right-0 top-[calc(100%+4px)] w-40 bg-white border border-border rounded-[18px] shadow-card-hover p-1.5 z-20">
-                                        <button type="button" role="menuitem"
-                                                @click="openMenu = false; startEdit({{ $msg->id }}, @js($msg->message))"
-                                                class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-[12px] font-semibold text-[14px] text-on-surface hover:bg-surface border-0 bg-transparent cursor-pointer text-left">
-                                            <span class="msr text-primary" style="font-size:18px">edit</span>
-                                            Ubah
-                                        </button>
-                                        <button type="button" role="menuitem"
-                                                @click="openMenu = false; openDeleteMessageModal({{ $msg->id }})"
-                                                class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-[12px] font-semibold text-[14px] text-on-error-container hover:bg-error-container border-0 bg-transparent cursor-pointer text-left">
-                                            <span class="msr" style="font-size:18px">delete</span>
-                                            Hapus
-                                        </button>
-                                    </div>
-                                @endif
-                            </div>
+                            @include('messages._item', [
+                                'msg'        => $msg,
+                                'dateLabel'  => $newDate ? $msg->chatDateLabel() : null,
+                                'orderLabel' => $showOrder ? ($msgOrder->service?->judul ?? 'Pesanan') . ' · ' . $msgOrder->code : null,
+                            ])
                         @endforeach
                     @endif
                 </div>
 
                 <form method="POST"
                       :action="editId ? baseUrl + '/' + editId : '{{ route('messages.store') }}'"
+                      @submit.prevent="submit($el)"
                       class="px-6 py-4 border-t border-border bg-white flex flex-col gap-2.5">
                     @csrf
                     <template x-if="editId">
@@ -269,8 +197,9 @@
                     </div>
 
                     @error('message')
-                        <p class="m-0 text-[13px] text-on-error-container">{{ $message }}</p>
+                        <p class="m-0 text-[13px] text-on-error-container" x-show="!error">{{ $message }}</p>
                     @enderror
+                    <p class="m-0 text-[13px] text-on-error-container" x-show="error" x-text="error" x-cloak role="alert"></p>
 
                     <div class="flex gap-2.5 items-center">
                         <label class="flex-1 h-12 px-5 rounded-full border bg-white flex items-center transition-colors"
@@ -289,7 +218,8 @@
                         </label>
                         <button type="submit"
                                 :aria-label="editId ? 'Simpan perubahan' : 'Kirim'"
-                                class="w-12 h-12 rounded-full bg-primary text-white grid place-items-center border-0 cursor-pointer hover:bg-primary-hover shrink-0">
+                                :disabled="sending"
+                                class="w-12 h-12 rounded-full bg-primary text-white grid place-items-center border-0 cursor-pointer hover:bg-primary-hover shrink-0 transition-opacity disabled:opacity-60 disabled:cursor-wait">
                             <span class="msr" style="font-size:22px" x-text="editId ? 'check' : 'send'">send</span>
                         </button>
                     </div>
@@ -326,21 +256,122 @@
 
 @push('scripts')
 <script>
+    /*
+     * Chat tanpa memuat ulang halaman: kirim, ubah, dan hapus pesan lewat fetch,
+     * lalu sisipkan/ganti gelembung pesan di tempat. Posisi halaman tidak bergeser.
+     * Tanpa JavaScript, form tetap terkirim biasa (redirect).
+     */
+    function chatRoom(cfg) {
+        return {
+            ...cfg,
+            sending: false,
+            error: '',
+            startEdit(id, text) {
+                this.editId = id;
+                this.editText = text.trim();
+                this.error = '';
+                this.$nextTick(() => this.$refs.msgInput?.focus());
+            },
+            cancelEdit() {
+                this.editId = null;
+                this.editText = '';
+                this.error = '';
+            },
+            async submit(form) {
+                if (this.sending || !this.editText.trim()) return;
+                this.sending = true;
+                this.error = '';
+
+                const data = new FormData(form);
+                const thread = document.getElementById('chatThread');
+                const items = thread ? thread.querySelectorAll('[data-message-id]') : [];
+                const lastItem = items.length ? items[items.length - 1] : null;
+                if (!this.editId) {
+                    data.append('last_date', lastItem?.dataset.date ?? '');
+                    data.append('last_order_id', lastItem?.dataset.orderId ?? '');
+                    data.append('multi', this.multi ? '1' : '0');
+                }
+
+                try {
+                    const res = await fetch(form.getAttribute('action') || form.action, {
+                        method: 'POST',
+                        headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                        body: data,
+                    });
+                    const json = await res.json().catch(() => ({}));
+
+                    if (!res.ok) {
+                        this.error = json.errors?.message?.[0] ?? json.message ?? 'Pesan belum terkirim. Periksa koneksimu lalu coba lagi.';
+                        return;
+                    }
+
+                    if (this.editId) {
+                        replaceMessage(this.editId, json.html);
+                        this.cancelEdit();
+                    } else {
+                        thread.querySelector('[data-chat-empty]')?.remove();
+                        thread.insertAdjacentHTML('beforeend', json.html);
+                        this.editText = '';
+                        thread.scrollTo({ top: thread.scrollHeight, behavior: 'smooth' });
+                    }
+                    this.$nextTick(() => this.$refs.msgInput?.focus({ preventScroll: true }));
+                } catch (e) {
+                    this.error = 'Pesan belum terkirim. Periksa koneksimu lalu coba lagi.';
+                } finally {
+                    this.sending = false;
+                }
+            },
+        };
+    }
+
+    function replaceMessage(id, html) {
+        const el = document.querySelector('[data-message-id="' + id + '"]');
+        if (!el) return;
+        const tpl = document.createElement('template');
+        tpl.innerHTML = html.trim();
+        const fresh = tpl.content.querySelector('[data-message-id]');
+        if (fresh) el.replaceWith(fresh);
+    }
+
     const chatThread = document.getElementById('chatThread');
     if (chatThread) {
         chatThread.scrollTop = chatThread.scrollHeight;
     }
 
     const messagesBaseUrl = @js(url('messages'));
+    const deleteForm = document.getElementById('deleteMessageForm');
+    let deletingId = null;
 
     function openDeleteMessageModal(messageId) {
-        document.getElementById('deleteMessageForm').action = messagesBaseUrl + '/' + messageId;
+        deletingId = messageId;
+        deleteForm.action = messagesBaseUrl + '/' + messageId;
         document.getElementById('deleteMessageModal').classList.remove('hidden');
     }
 
     function closeDeleteMessageModal() {
         document.getElementById('deleteMessageModal').classList.add('hidden');
     }
+
+    deleteForm?.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        const btn = deleteForm.querySelector('button[type=submit]');
+        btn.disabled = true;
+        try {
+            const res = await fetch(deleteForm.action, {
+                method: 'POST',
+                headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                body: new FormData(deleteForm),
+            });
+            if (!res.ok) { deleteForm.submit(); return; }
+            const json = await res.json();
+            replaceMessage(deletingId, json.html);
+            closeDeleteMessageModal();
+        } catch (err) {
+            deleteForm.submit();
+        } finally {
+            btn.disabled = false;
+        }
+    });
 
     document.getElementById('deleteMessageModal')?.addEventListener('click', function (e) {
         if (e.target === this) closeDeleteMessageModal();
