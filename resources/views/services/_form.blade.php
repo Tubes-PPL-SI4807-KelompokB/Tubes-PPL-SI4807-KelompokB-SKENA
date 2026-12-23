@@ -100,6 +100,21 @@
             </div>
         </div>
 
+        <div class="flex flex-col gap-2">
+            <label for="maks_revisi" class="{{ $lbl }}">Batas Revisi</label>
+            <select id="maks_revisi" name="maks_revisi" required class="{{ $field }} {{ $bd('maks_revisi') }}"
+                    @error('maks_revisi') aria-invalid="true" aria-describedby="maks_revisi_err" @else aria-describedby="maks_revisi_hint" @enderror>
+                @foreach(range(0, \App\Http\Requests\ServiceFormRequest::MAX_REVISIONS) as $n)
+                    <option value="{{ $n }}" @selected((int) old('maks_revisi', $service->maks_revisi ?? 2) === $n)>{{ $n === 0 ? 'Tanpa revisi' : $n . ' kali revisi' }}</option>
+                @endforeach
+            </select>
+            @error('maks_revisi')
+                <p id="maks_revisi_err" class="flex gap-1.5 items-center text-[13px] leading-[1.45] text-on-error-container"><span class="msr" style="font-size:17px">error</span>{{ $message }}</p>
+            @else
+                <p id="maks_revisi_hint" class="text-[13px] leading-[1.45] text-on-surface-muted">Berapa kali pencari boleh meminta revisi setelah kamu mengirim hasil. Berlaku untuk pesanan baru.</p>
+            @enderror
+        </div>
+
         <div class="flex justify-between items-center gap-4 px-5 py-4 rounded-[18px] border border-border">
             <div>
                 <div class="{{ $lbl }}" id="aktif_lbl">Aktifkan jasa</div>

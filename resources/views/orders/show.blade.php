@@ -168,11 +168,14 @@
 
             {{-- Status pengerjaan (PBI-14) baru tersedia setelah pembayaran Lunas --}}
             @if($payStatus === \App\Models\Payment::STATUS_LUNAS && ($isSeeker || $order->isProvider(auth()->user())))
-                @php $canUpdateProgress = $order->isProvider(auth()->user()); @endphp
+                @php
+                    $canUpdateProgress = $order->isProvider(auth()->user());
+                    $awaitingReview    = $order->workProgresses()->value('status') === \App\Models\WorkProgress::STATUS_DIKIRIM;
+                @endphp
                 <a href="{{ route('work-progress.show', $order->id) }}"
-                   class="h-12 rounded-full border border-primary text-primary-hover bg-white hover:bg-tint flex items-center justify-center gap-1.5 text-[14px] font-bold">
-                    <span class="msr" style="font-size:18px">pending_actions</span>
-                    {{ $canUpdateProgress ? 'Perbarui Status Pengerjaan' : 'Pantau Status Pengerjaan' }}
+                   class="h-12 rounded-full flex items-center justify-center gap-1.5 text-[14px] font-bold {{ $isSeeker && $awaitingReview ? 'bg-primary hover:bg-primary-hover text-white' : 'border border-primary text-primary-hover bg-white hover:bg-tint' }}">
+                    <span class="msr" style="font-size:18px">{{ $isSeeker && $awaitingReview ? 'inventory_2' : 'pending_actions' }}</span>
+                    {{ $canUpdateProgress ? 'Perbarui Status Pengerjaan' : ($awaitingReview ? 'Tinjau Hasil Pekerjaan' : 'Pantau Status Pengerjaan') }}
                 </a>
             @endif
         </section>

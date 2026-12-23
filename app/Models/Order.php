@@ -55,6 +55,7 @@ class Order extends Model
         'voucher_id',
         'voucher_discount',
         'harga_final',
+        'maks_revisi',
         'catatan',
         'status',
     ];
@@ -63,6 +64,7 @@ class Order extends Model
     {
         return [
             'harga_final'      => 'decimal:2',
+            'maks_revisi'      => 'integer',
             'voucher_discount' => 'integer',
         ];
     }
@@ -107,7 +109,7 @@ class Order extends Model
 
     public function workProgresses(): HasMany
     {
-        return $this->hasMany(WorkProgress::class, 'order_id')->latest();
+        return $this->hasMany(WorkProgress::class, 'order_id')->latest()->orderByDesc('id');
     }
 
     public function latestWorkProgress(): HasOne

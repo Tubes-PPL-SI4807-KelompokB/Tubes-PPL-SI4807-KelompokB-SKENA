@@ -15,6 +15,9 @@ class ServiceFormRequest extends FormRequest
 
     public const MIN_PRICE = 5000;
 
+    /** Batas revisi yang bisa ditawarkan penyedia (0 = tanpa revisi). */
+    public const MAX_REVISIONS = 10;
+
     public function authorize(): bool
     {
         return $this->user() !== null;
@@ -37,6 +40,7 @@ class ServiceFormRequest extends FormRequest
             'deskripsi'   => ['required', 'string', 'max:2000'],
             'harga'       => ['required', 'integer', 'min:' . self::MIN_PRICE, 'max:100000000'],
             'durasi'      => ['required', 'string', 'in:' . implode(',', self::DURATIONS)],
+            'maks_revisi' => ['sometimes', 'required', 'integer', 'min:0', 'max:' . self::MAX_REVISIONS],
             'status'      => ['required', 'in:aktif,nonaktif'],
         ];
     }
@@ -55,6 +59,10 @@ class ServiceFormRequest extends FormRequest
             'harga.max'            => 'Harga terlalu besar. Periksa lagi nominalnya.',
             'durasi.required'      => 'Pilih durasi pengerjaan.',
             'durasi.in'            => 'Pilih durasi pengerjaan dari daftar.',
+            'maks_revisi.required' => 'Tentukan berapa kali pencari boleh meminta revisi.',
+            'maks_revisi.integer'  => 'Batas revisi harus berupa angka.',
+            'maks_revisi.min'      => 'Batas revisi tidak boleh kurang dari 0.',
+            'maks_revisi.max'      => 'Batas revisi maksimal ' . self::MAX_REVISIONS . ' kali.',
         ];
     }
 }

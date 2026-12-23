@@ -49,7 +49,7 @@
     <aside class="{{ $panel }}">
         <div class="text-[13px] text-on-surface-muted">Mulai dari</div>
         <div class="text-[32px] font-bold">{{ $service->harga_label }}</div>
-        <div class="mt-1 text-[14px] text-on-surface-muted">Waktu pengerjaan {{ $service->durasi_label }}</div>
+        <div class="mt-1 text-[14px] text-on-surface-muted">Waktu pengerjaan {{ $service->durasi_label }} · {{ (int) $service->maks_revisi === 0 ? 'Tanpa revisi' : 'Termasuk ' . (int) $service->maks_revisi . ' kali revisi' }}</div>
         @if($isOwner)
             <a href="{{ route('services.edit', $service) }}" class="mt-5 h-11 w-full rounded-full border border-border grid place-items-center text-[14px] font-semibold">Ubah Jasa Kamu</a>
         @else

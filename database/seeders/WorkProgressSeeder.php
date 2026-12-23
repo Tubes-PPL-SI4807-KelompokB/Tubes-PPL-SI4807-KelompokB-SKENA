@@ -44,19 +44,36 @@ class WorkProgressSeeder extends Seeder
                 ],
             ];
 
+            // Alur tinjau hasil: penyedia mengirim hasil, pencari meminta revisi/menyetujui.
             if ($order->status === Order::REVISI || $order->status === Order::SELESAI) {
                 $entries[] = [
+                    'status'      => WorkProgress::STATUS_DIKIRIM,
+                    'title'       => 'Hasil Dikirim',
+                    'description' => 'Draf pertama sudah jadi, silakan ditinjau.',
+                    'offsetHours' => 12,
+                ];
+                $entries[] = [
                     'status'      => WorkProgress::STATUS_REVISI,
-                    'description' => 'Penyesuaian revisi sesuai masukan pencari jasa.',
+                    'title'       => 'Revisi 1 dari ' . WorkProgress::revisionLimit($order),
+                    'description' => 'Mohon sesuaikan warna dan perbesar judul.',
                     'offsetHours' => 16,
+                    'by'          => $order->seeker_id,
                 ];
             }
 
             if ($order->status === Order::SELESAI) {
                 $entries[] = [
+                    'status'      => WorkProgress::STATUS_DIKIRIM,
+                    'title'       => 'Hasil Dikirim',
+                    'description' => 'Revisi sudah diterapkan. Ini hasil akhirnya.',
+                    'offsetHours' => 22,
+                ];
+                $entries[] = [
                     'status'      => WorkProgress::STATUS_SELESAI,
-                    'description' => 'Pekerjaan selesai dan hasil akhir sudah dikirim.',
+                    'title'       => 'Hasil Disetujui',
+                    'description' => 'Pencari jasa menyetujui hasil pekerjaan.',
                     'offsetHours' => 24,
+                    'by'          => $order->seeker_id,
                 ];
             }
 
@@ -64,8 +81,8 @@ class WorkProgressSeeder extends Seeder
                 $timestamp = $baseTime->copy()->addHours($entry['offsetHours']);
                 $progress = WorkProgress::create([
                     'order_id'     => $order->id,
-                    'updated_by'   => $providerId,
-                    'title'        => WorkProgress::LABELS[$entry['status']],
+                    'updated_by'   => $entry['by'] ?? $providerId,
+                    'title'        => $entry['title'] ?? WorkProgress::LABELS[$entry['status']],
                     'description'  => $entry['description'],
                     'status'       => $entry['status'],
                     'completed_at' => $entry['status'] === WorkProgress::STATUS_SELESAI ? $timestamp : null,

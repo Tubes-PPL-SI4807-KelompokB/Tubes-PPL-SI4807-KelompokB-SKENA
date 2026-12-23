@@ -257,6 +257,7 @@ class OrderController extends Controller
                 'seeker_id'   => $serviceRequest->seeker_id,
                 'service_id'  => $serviceRequest->service_id,
                 'harga_final' => $serviceRequest->service->harga,
+                'maks_revisi' => $serviceRequest->service->maks_revisi,
                 'catatan'     => $serviceRequest->catatan,
                 'status'      => Order::DIKERJAKAN,
             ]);
