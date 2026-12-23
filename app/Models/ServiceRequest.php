@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class ServiceRequest extends Model
 {
@@ -51,6 +52,12 @@ class ServiceRequest extends Model
     public function service(): BelongsTo
     {
         return $this->belongsTo(Service::class, 'service_id');
+    }
+
+    /** Pesanan yang terbentuk saat request diterima (PBI-11, hanya dibaca). */
+    public function order(): HasOne
+    {
+        return $this->hasOne(Order::class, 'request_id');
     }
 
     public function getStatusLabelAttribute(): string

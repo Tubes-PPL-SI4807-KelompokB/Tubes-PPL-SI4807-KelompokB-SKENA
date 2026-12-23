@@ -98,12 +98,29 @@
                                     @click="cancel = @js(['name' => $title, 'prov' => $prov, 'url' => route('requests.destroy', $r)])">Batalkan</button>
                         </div>
                     @else
-                        <div class="mt-auto text-[13px] leading-[1.45] text-on-surface-muted">
-                            @switch($r->status)
-                                @case('accepted') Diterima {{ $tgl($r->updated_at) }} · <a href="{{ route('orders.index') }}" class="font-semibold">lanjut ke Pesanan</a> @break
-                                @case('rejected') Ditolak penyedia pada {{ $tgl($r->updated_at) }}@if($r->alasan_penolakan) · Alasan: {{ \Illuminate\Support\Str::limit($r->alasan_penolakan, 120) }}@endif @break
-                                @default Kamu membatalkan pada {{ $tgl($r->updated_at) }}
-                            @endswitch
+                        @php
+                            $order    = $r->order;
+                            $payState = $order?->payment?->status;
+                            $mustPay  = $r->status === 'accepted' && $order
+                                && in_array($order->status, [\App\Models\Order::DIKERJAKAN, \App\Models\Order::REVISI], true)
+                                && in_array($payState, [null, \App\Models\Payment::STATUS_MENUNGGU_PEMBAYARAN, \App\Models\Payment::STATUS_DITOLAK], true);
+                        @endphp
+                        <div class="mt-auto flex flex-col gap-3">
+                            <div class="text-[13px] leading-[1.45] text-on-surface-muted">
+                                @switch($r->status)
+                                    @case('accepted') Diterima {{ $tgl($r->updated_at) }} · <a href="{{ $order ? route('orders.show', $order) : route('orders.index') }}" class="font-semibold text-primary hover:underline">lihat pesanan</a> @break
+                                    @case('rejected') Ditolak penyedia pada {{ $tgl($r->updated_at) }}@if($r->alasan_penolakan) · Alasan: {{ \Illuminate\Support\Str::limit($r->alasan_penolakan, 120) }}@endif @break
+                                    @default Kamu membatalkan pada {{ $tgl($r->updated_at) }}
+                                @endswitch
+                            </div>
+                            @if($mustPay)
+                                <a href="{{ route('payments.create', ['order_id' => $order->id]) }}"
+                                   class="h-11 rounded-full bg-primary hover:bg-primary-hover text-white flex items-center justify-center gap-1.5 text-[14px] font-bold"
+                                   aria-label="Bayar pesanan {{ $order->code }} — {{ $title }}">
+                                    <span class="msr" style="font-size:18px">payments</span>
+                                    {{ $payState === \App\Models\Payment::STATUS_DITOLAK ? 'Unggah Ulang Bukti' : 'Bayar Sekarang' }}
+                                </a>
+                            @endif
                         </div>
                     @endif
                 </li>

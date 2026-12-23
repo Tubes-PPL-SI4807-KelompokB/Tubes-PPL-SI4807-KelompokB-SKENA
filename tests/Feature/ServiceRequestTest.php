@@ -3,6 +3,8 @@
 namespace Tests\Feature;
 
 use App\Models\Notification;
+use App\Models\Order;
+use App\Models\Payment;
 use App\Models\Service;
 use App\Models\ServiceCategory;
 use App\Models\ServiceRequest;
@@ -175,5 +177,36 @@ class ServiceRequestTest extends TestCase
         $this->assertSame(ServiceRequest::CANCELLED, $item->fresh()->status);
         $this->assertDatabaseHas('service_requests', ['id' => $item->id]); // riwayat tidak dihapus
         $this->assertSame(1, Notification::where('user_id', $this->provider->id)->where('type', 'request_dibatalkan')->count());
+    }
+
+    #[Test]
+    public function request_diterima_yang_belum_dibayar_menampilkan_tombol_bayar(): void
+    {
+        $req   = $this->makeRequest(ServiceRequest::ACCEPTED);
+        $order = Order::create([
+            'request_id'  => $req->id,
+            'seeker_id'   => $this->seeker->id,
+            'service_id'  => $this->service->id,
+            'harga_final' => $this->service->harga,
+            'status'      => Order::DIKERJAKAN,
+        ]);
+
+        $this->actingAs($this->seeker)->get(route('requests.index'))
+            ->assertOk()
+            ->assertSee('Bayar Sekarang')
+            ->assertSee(route('payments.create', ['order_id' => $order->id]), false)
+            ->assertSee(route('orders.show', $order), false);
+
+        Payment::create([
+            'order_id' => $order->id,
+            'payer_id' => $this->seeker->id,
+            'payee_id' => $this->provider->id,
+            'amount'   => $this->service->harga,
+            'status'   => Payment::STATUS_LUNAS,
+        ]);
+
+        $this->actingAs($this->seeker)->get(route('requests.index'))
+            ->assertOk()
+            ->assertDontSee('Bayar Sekarang');
     }
 }
