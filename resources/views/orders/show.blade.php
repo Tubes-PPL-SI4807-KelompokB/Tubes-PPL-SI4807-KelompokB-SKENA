@@ -23,7 +23,7 @@
     {{-- Judul --}}
     <div class="pt-2 pb-8">
         <div class="text-[11px] leading-[1.2] font-bold tracking-[0.06em] text-primary">DETAIL PESANAN · {{ $order->code }}</div>
-        <h1 class="mt-2.5 text-[26px] sm:text-[32px] leading-[1.15] tracking-[-0.02em] font-bold">Manajemen Pesanan</h1>
+        <h1 class="mt-2.5 text-[26px] sm:text-[32px] leading-[1.15] tracking-[-0.02em] font-bold">Rincian Pesanan</h1>
         <p class="mt-2.5 text-[15px] leading-normal text-on-surface-muted">
             {{ $editable ? 'Ubah catatan atau terapkan voucher, lalu lanjutkan ke pembayaran.' : 'Rincian pesanan dan ringkasan biaya.' }}
         </p>

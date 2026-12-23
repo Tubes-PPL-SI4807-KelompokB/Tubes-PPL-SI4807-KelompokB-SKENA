@@ -61,7 +61,7 @@
     {{-- Judul --}}
     <div class="pt-10 pb-8">
         <div class="text-[11px] leading-[1.2] font-bold tracking-[0.06em] text-primary">{{ $isProv ? 'PESANAN MASUK' : 'PESANAN SAYA' }}</div>
-        <h1 class="mt-2.5 text-[26px] sm:text-[32px] leading-[1.15] tracking-[-0.02em] font-bold">Manajemen Pesanan</h1>
+        <h1 class="mt-2.5 text-[26px] sm:text-[32px] leading-[1.15] tracking-[-0.02em] font-bold">Daftar Pesanan</h1>
         <p class="mt-2.5 text-[15px] leading-normal text-on-surface-muted">
             {{ $isProv ? 'Terima atau tolak pesanan baru, lalu pantau yang sedang dikerjakan.' : 'Pesanan yang kamu buat ke penyedia jasa.' }}
         </p>

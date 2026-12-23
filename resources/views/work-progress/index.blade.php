@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Manajemen Status Pengerjaan | SKENA')
+@section('title', 'Status Pengerjaan | SKENA')
 
 @section('content')
 @php
@@ -60,9 +60,7 @@
 <div class="pt-2 pb-8">
     <div class="text-label-sm text-primary tracking-widest uppercase">STATUS PENGERJAAN</div>
     <div class="flex items-center gap-[14px] mt-[10px]">
-        <span class="inline-flex h-[30px] items-center px-[14px] rounded-full bg-primary text-white font-bold text-[13px]">PBI-14</span>
-        <h1 class="m-0 text-headline-lg">Manajemen Status Pengerjaan</h1>
-        <span class="text-[14px] font-semibold text-on-surface-muted">Sprint 2</span>
+        <h1 class="m-0 text-headline-lg">{{ $role === 'pencari' ? 'Pesanan Diproses' : 'Pesanan Dikerjakan' }}</h1>
     </div>
     <p class="mt-[10px] text-body-md text-on-surface-muted">
         @if($role === 'pencari')

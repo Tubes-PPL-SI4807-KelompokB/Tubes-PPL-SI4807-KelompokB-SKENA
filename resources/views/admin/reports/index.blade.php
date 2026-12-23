@@ -20,7 +20,7 @@
     <div class="pt-8 pb-6 flex flex-col md:flex-row md:items-end gap-4">
         <div class="flex-1">
             <div class="text-[11px] leading-[1.2] font-bold tracking-[0.06em] text-primary">
-                PBI-18 · LAPORAN &amp; PENGADUAN
+                LAPORAN &amp; PENGADUAN
             </div>
 
             <h1 class="mt-2.5 m-0 text-[26px] sm:text-[32px] leading-[1.15] tracking-[-0.02em] font-bold">
