@@ -1,12 +1,12 @@
 @extends('layouts.app')
 
-@section('title', 'Manajemen Chat | SKENA')
+@section('title', 'Pesan | SKENA')
 
 @section('content')
 <div class="flex items-center gap-[10px] mb-6">
     <form method="GET" action="{{ route('messages.index') }}" class="h-[44px] w-[360px] max-w-full px-5 rounded-full border border-border bg-white flex items-center gap-[10px] box-border">
-        @if($activeOrder)
-            <input type="hidden" name="order_id" value="{{ $activeOrder->id }}">
+        @if($activeRoom)
+            <input type="hidden" name="room" value="{{ $activeRoom->key }}">
         @endif
         <span class="msr text-on-surface-muted" style="font-size:20px">search</span>
         <input
@@ -23,16 +23,14 @@
 <div class="pt-2 pb-8">
     <div class="text-label-sm text-primary tracking-widest uppercase">CHAT</div>
     <div class="flex items-center gap-[14px] mt-[10px]">
-        <span class="inline-flex h-[30px] items-center px-[14px] rounded-full bg-primary text-white font-bold text-[13px]">PBI-15</span>
-        <h1 class="m-0 text-headline-lg">Manajemen Chat/Komunikasi</h1>
-        <span class="text-[14px] font-semibold text-on-surface-muted">Sprint 2</span>
+        <h1 class="m-0 text-headline-lg">Pesan</h1>
     </div>
     <p class="mt-[10px] text-body-md text-on-surface-muted">
-        Satu percakapan untuk setiap pesanan. Hanya pesan teks.
+        Satu ruang chat untuk setiap orang. Setiap pesan tetap tercatat pada pesanannya. Hanya pesan teks.
     </p>
 </div>
 
-@if($conversations->isEmpty())
+@if($rooms->isEmpty())
     <div class="min-h-[420px] rounded-[24px] bg-white border border-border flex flex-col items-center justify-center text-center gap-[10px] p-8">
         <span class="w-16 h-16 rounded-full bg-tint text-primary grid place-items-center msr" style="font-size:30px">forum</span>
         <div class="font-semibold text-[18px] mt-2 text-on-surface">Belum ada percakapan</div>
@@ -52,38 +50,39 @@
                 <span class="text-[12px] text-on-surface-muted">{{ $totalUnread }} belum dibaca</span>
             </div>
 
-            @foreach($conversations as $conv)
+            @foreach($rooms as $room)
                 @php
-                    $isCurrent   = $activeOrder && $activeOrder->id === $conv->id;
-                    $isSeeker    = (int) auth()->id() === (int) $conv->seeker_id;
-                    $partner     = $isSeeker ? $conv->service?->provider : $conv->seeker;
-                    $partnerName = $partner?->name ?? 'Pengguna SKENA';
-                    $initials    = collect(preg_split('/\s+/', trim($partnerName)))->filter()->take(2)->map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)))->implode('');
-                    $lastMsg     = $conv->messages->last();
-                    $unreadCount = $conv->messages->where('sender_id', '!=', auth()->id())->whereNull('read_at')->count();
+                    $isCurrent = $activeRoom && $activeRoom->key === $room->key;
+                    $initials  = collect(preg_split('/\s+/', trim($room->title)))->filter()->take(2)->map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)))->implode('');
+                    $lastMsg   = $room->lastMessage;
+                    $lastAt    = $lastMsg?->created_at?->timezone('Asia/Jakarta');
+                    $orderInfo = $room->orders->count() > 1
+                        ? $room->orders->count() . ' pesanan'
+                        : ($room->orders->first()->service?->judul ?? $room->orders->first()->code);
                 @endphp
 
-                <a href="{{ route('messages.index', ['order_id' => $conv->id, 'search' => $search]) }}"
+                <a href="{{ route('messages.index', ['room' => $room->key, 'search' => $search ?: null]) }}"
+                   @if($isCurrent) aria-current="true" @endif
                    class="flex gap-3 items-center px-3.5 py-3 rounded-[18px] transition-colors {{ $isCurrent ? 'bg-tint' : 'hover:bg-surface' }}">
                     <span class="w-[42px] h-[42px] rounded-full grid place-items-center font-bold text-[14px] shrink-0 {{ $isCurrent ? 'bg-white text-primary' : 'bg-tint text-primary' }}">
                         {{ $initials ?: 'SK' }}
                     </span>
                     <div class="flex-1 min-w-0">
                         <div class="flex gap-2 items-baseline">
-                            <span class="font-bold text-[14px] text-on-surface truncate flex-1">{{ $partnerName }}</span>
+                            <span class="font-bold text-[14px] text-on-surface truncate flex-1">{{ $room->title }}</span>
                             <span class="text-[11px] text-on-surface-muted shrink-0">
-                                {{ $lastMsg?->created_at?->format('H.i') ?? '' }}
+                                {{ $lastAt ? ($lastAt->isToday() ? $lastAt->format('H.i') : $lastAt->translatedFormat('d M')) : '' }}
                             </span>
                         </div>
-                        <div class="font-semibold text-[12px] text-primary truncate">
-                            {{ $conv->service?->judul ?? $conv->code }}
-                        </div>
+                        <div class="font-semibold text-[12px] text-primary truncate">{{ $orderInfo }}</div>
                         <div class="flex gap-2 items-center">
-                            <span class="flex-1 text-[13px] truncate {{ $unreadCount > 0 ? 'text-on-surface font-medium' : 'text-on-surface-muted' }}">
-                                {{ $lastMsg ? $lastMsg->displayText() : 'Belum ada pesan' }}
+                            <span class="flex-1 text-[13px] truncate {{ $room->unread > 0 ? 'text-on-surface font-medium' : 'text-on-surface-muted' }}">
+                                @if($lastMsg && (int) $lastMsg->sender_id === (int) auth()->id())Kamu: @endif{{ $lastMsg ? $lastMsg->displayText() : 'Belum ada pesan' }}
                             </span>
-                            @if($unreadCount > 0)
-                                <span aria-label="Belum dibaca" class="w-[9px] h-[9px] rounded-full bg-primary shrink-0"></span>
+                            @if($room->unread > 0)
+                                <span class="min-w-[20px] h-5 px-1.5 rounded-full bg-primary text-white text-[11px] font-bold grid place-items-center shrink-0">
+                                    {{ $room->unread }}<span class="sr-only"> pesan belum dibaca</span>
+                                </span>
                             @endif
                         </div>
                     </div>
@@ -92,142 +91,101 @@
         </div>
 
         <div class="lg:col-span-8 flex flex-col min-h-0"
-             x-data="{
+             x-data="chatRoom({
                 baseUrl: @js(url('messages')),
+                multi: @js($activeRoom && $activeRoom->orders->count() > 1),
                 editId: @js(old('editing_message_id') ? (int) old('editing_message_id') : null),
                 editText: @js(old('message', '')),
-                startEdit(id, text) {
-                    this.editId = id;
-                    this.editText = text;
-                    this.$nextTick(() => this.$refs.msgInput?.focus());
-                },
-                cancelEdit() {
-                    this.editId = null;
-                    this.editText = '';
-                }
-             }">
-            @if($activeOrder)
+             })">
+            @if($activeRoom)
                 @php
-                    $isSeeker     = (int) auth()->id() === (int) $activeOrder->seeker_id;
-                    $partner      = $isSeeker ? $activeOrder->service?->provider : $activeOrder->seeker;
-                    $partnerName  = $partner?->name ?? 'Pengguna SKENA';
-                    $partnerRole  = $isSeeker ? 'Penyedia Jasa' : 'Pencari Jasa';
-                    $partnerMeta  = collect([$partner?->major, $partner?->angkatan])->filter()->implode(' ');
-                    $initials     = collect(preg_split('/\s+/', trim($partnerName)))->filter()->take(2)->map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)))->implode('');
-                    $progStatus   = $activeOrder->latestWorkProgress?->status ?? 'menunggu';
-                    $progLabel    = \App\Models\WorkProgress::LABELS[$progStatus] ?? ucfirst($progStatus);
-                    $progTone     = \App\Models\WorkProgress::TONES[$progStatus] ?? \App\Models\WorkProgress::TONES['menunggu'];
+                    $partner     = $activeRoom->partner;
+                    $partnerMeta = collect([$partner?->major, $partner?->angkatan])->filter()->implode(' ');
+                    $initials    = collect(preg_split('/\s+/', trim($activeRoom->title)))->filter()->take(2)->map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)))->implode('');
+                    $WP          = \App\Models\WorkProgress::class;
+                    $statusOf    = function ($order) use ($WP) {
+                        $st = $order->latestWorkProgress?->status ?? $WP::STATUS_MENUNGGU;
+                        return [$WP::LABELS[$st] ?? ucfirst($st), $WP::TONES[$st] ?? $WP::TONES[$WP::STATUS_MENUNGGU]];
+                    };
+                    $multiOrder  = $activeRoom->orders->count() > 1;
                 @endphp
 
                 <div class="flex flex-wrap items-center gap-3 px-6 py-4 border-b border-border">
                     <span class="w-11 h-11 rounded-full bg-tint text-primary grid place-items-center font-bold text-[14px] shrink-0">
                         {{ $initials ?: 'SK' }}
                     </span>
-                    <div>
-                        <div class="font-semibold text-[16px] text-on-surface">{{ $partnerName }}</div>
+                    <div class="min-w-0">
+                        <div class="font-semibold text-[16px] text-on-surface">{{ $activeRoom->title }}</div>
                         <div class="text-[12px] text-on-surface-muted">
-                            {{ $partnerRole }}{{ $partnerMeta ? ' · ' . $partnerMeta : '' }}
+                            {{ $activeRoom->partnerRole }}{{ $partnerMeta ? ' · ' . $partnerMeta : '' }}
                         </div>
                     </div>
                     <span class="flex-1"></span>
                     <span class="h-8 px-3.5 rounded-full border border-border inline-flex items-center gap-1.5 font-semibold text-[13px] text-on-surface">
                         <span class="msr text-primary" style="font-size:16px">receipt_long</span>
-                        {{ $activeOrder->service?->judul ?? $activeOrder->code }}
+                        {{ $multiOrder ? $activeRoom->orders->count() . ' pesanan bersama' : ($activeOrder->service?->judul ?? $activeOrder->code) }}
                     </span>
-                    <span class="h-7 px-3 rounded-full text-[13px] font-semibold inline-flex items-center gap-[7px] {{ $progTone[0] }}">
-                        <span class="w-1.5 h-1.5 rounded-full bg-current"></span>
-                        {{ $progLabel }}
-                    </span>
+                    @unless($multiOrder)
+                        @php [$progLabel, $progTone] = $statusOf($activeOrder); @endphp
+                        <span class="h-7 px-3 rounded-full text-[13px] font-semibold inline-flex items-center gap-[7px] {{ $progTone[0] }}">
+                            <span class="w-1.5 h-1.5 rounded-full bg-current"></span>
+                            {{ $progLabel }}
+                        </span>
+                    @endunless
                 </div>
 
                 <div class="flex-1 p-6 flex flex-col gap-3.5 bg-surface overflow-y-auto" id="chatThread">
-                    @if($activeOrder->messages->isEmpty())
-                        <div class="flex-1 flex flex-col items-center justify-center text-center gap-2.5">
+                    @if($activeRoom->messages->isEmpty())
+                        <div data-chat-empty class="flex-1 flex flex-col items-center justify-center text-center gap-2.5">
                             <span class="w-14 h-14 rounded-full bg-tint text-primary grid place-items-center msr" style="font-size:26px">chat_bubble</span>
                             <span class="font-semibold text-[16px] text-on-surface">Belum ada pesan.</span>
-                            <span class="text-[14px] text-on-surface-muted">Mulai percakapan untuk pesanan ini.</span>
+                            <span class="text-[14px] text-on-surface-muted">Mulai percakapan dengan {{ $activeRoom->partner?->name ?? 'lawan bicaramu' }}.</span>
                         </div>
                     @else
-                        @php $lastDate = null; @endphp
-                        @foreach($activeOrder->messages as $msg)
+                        @php $lastDate = null; $lastOrderId = null; @endphp
+                        @foreach($activeRoom->messages as $msg)
                             @php
-                                $msgDate = $msg->created_at?->format('Y-m-d');
-                                $isMine  = (int) $msg->sender_id === (int) auth()->id();
+                                $msgDate  = $msg->created_at?->timezone('Asia/Jakarta')->format('Y-m-d');
+                                $newDate  = $msgDate !== $lastDate;
+                                $msgOrder = $activeRoom->orders->firstWhere('id', $msg->order_id);
+                                $showOrder = $multiOrder && $msgOrder && ($newDate || $msg->order_id !== $lastOrderId);
+                                $lastDate = $msgDate;
+                                $lastOrderId = $msg->order_id;
                             @endphp
-
-                            @if($msgDate !== $lastDate)
-                                @php
-                                    $dateLabel = $msg->created_at?->isToday()
-                                        ? 'Hari ini'
-                                        : ($msg->created_at?->isYesterday() ? 'Kemarin' : $msg->created_at?->translatedFormat('d M Y'));
-                                    $lastDate = $msgDate;
-                                @endphp
-                                <div class="flex items-center gap-3 font-semibold text-[12px] text-on-surface-muted my-1">
-                                    <div class="h-px bg-border flex-1"></div>
-                                    {{ $dateLabel }}
-                                    <div class="h-px bg-border flex-1"></div>
-                                </div>
-                            @endif
-
-                            <div class="relative flex flex-col gap-1 max-w-[75%] {{ $isMine ? 'self-end items-end' : 'self-start items-start' }}"
-                                 x-data="{ openMenu: false }"
-                                 @click.outside="openMenu = false">
-                                <div class="flex items-center gap-2 {{ $isMine ? 'flex-row-reverse' : '' }}">
-                                    <div class="px-4 py-3 text-[15px] leading-relaxed
-                                        {{ $msg->isDeleted()
-                                            ? 'bg-surface-dim text-on-surface-muted italic rounded-[18px]'
-                                            : ($isMine
-                                                ? 'bg-primary text-white rounded-[18px_18px_6px_18px]'
-                                                : 'bg-white text-on-surface border border-border rounded-[18px_18px_18px_6px]') }}">
-                                        {{ $msg->displayText() }}
-                                    </div>
-
-                                    @if($isMine && !$msg->isDeleted())
-                                        <button type="button"
-                                                @click="openMenu = !openMenu"
-                                                aria-label="Opsi pesan"
-                                                class="w-7 h-7 rounded-full grid place-items-center text-on-surface-muted bg-white border border-border hover:text-primary cursor-pointer shrink-0">
-                                            <span class="msr" style="font-size:16px">more_horiz</span>
-                                        </button>
-                                    @endif
-                                </div>
-
-                                <span class="text-[11px] text-on-surface-muted">
-                                    {{ $msg->created_at?->format('H.i') }}
-                                    @if($msg->isEdited()) (diubah) @endif
-                                </span>
-
-                                @if($isMine && !$msg->isDeleted())
-                                    <div x-show="openMenu" x-cloak role="menu"
-                                         class="absolute right-0 top-[calc(100%+4px)] w-40 bg-white border border-border rounded-[18px] shadow-card-hover p-1.5 z-20">
-                                        <button type="button" role="menuitem"
-                                                @click="openMenu = false; startEdit({{ $msg->id }}, @js($msg->message))"
-                                                class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-[12px] font-semibold text-[14px] text-on-surface hover:bg-surface border-0 bg-transparent cursor-pointer text-left">
-                                            <span class="msr text-primary" style="font-size:18px">edit</span>
-                                            Ubah
-                                        </button>
-                                        <button type="button" role="menuitem"
-                                                @click="openMenu = false; openDeleteMessageModal({{ $msg->id }})"
-                                                class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-[12px] font-semibold text-[14px] text-on-error-container hover:bg-error-container border-0 bg-transparent cursor-pointer text-left">
-                                            <span class="msr" style="font-size:18px">delete</span>
-                                            Hapus
-                                        </button>
-                                    </div>
-                                @endif
-                            </div>
+                            @include('messages._item', [
+                                'msg'        => $msg,
+                                'dateLabel'  => $newDate ? $msg->chatDateLabel() : null,
+                                'orderLabel' => $showOrder ? ($msgOrder->service?->judul ?? 'Pesanan') . ' · ' . $msgOrder->code : null,
+                            ])
                         @endforeach
                     @endif
                 </div>
 
                 <form method="POST"
                       :action="editId ? baseUrl + '/' + editId : '{{ route('messages.store') }}'"
+                      @submit.prevent="submit($el)"
                       class="px-6 py-4 border-t border-border bg-white flex flex-col gap-2.5">
                     @csrf
                     <template x-if="editId">
                         <input type="hidden" name="_method" value="PATCH">
                     </template>
                     <input type="hidden" name="editing_message_id" :value="editId ?? ''">
-                    <input type="hidden" name="order_id" value="{{ $activeOrder->id }}">
+                    @if($multiOrder)
+                        <div x-show="!editId" class="flex flex-wrap items-center gap-2">
+                            <label for="chatOrder" class="text-[13px] font-semibold text-on-surface-muted">Tentang pesanan</label>
+                            <select id="chatOrder" name="order_id"
+                                    class="h-9 pl-3 pr-8 rounded-full border border-border bg-white font-sans text-[13px] font-semibold text-on-surface max-w-full">
+                                @foreach($activeRoom->orders as $o)
+                                    @php [$oLabel] = $statusOf($o); @endphp
+                                    <option value="{{ $o->id }}" @selected((int) old('order_id', $activeOrder->id) === (int) $o->id)>
+                                        {{ $o->service?->judul ?? 'Pesanan' }} · {{ $o->code }} ({{ $oLabel }})
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+                    @else
+                        <input type="hidden" name="order_id" value="{{ $activeOrder->id }}">
+                    @endif
 
                     <div x-show="editId" x-cloak class="flex items-center gap-2.5 px-3.5 py-2 rounded-[14px] bg-tint font-semibold text-[13px] text-primary-hover">
                         <span class="msr" style="font-size:16px">edit</span>
@@ -239,8 +197,9 @@
                     </div>
 
                     @error('message')
-                        <p class="m-0 text-[13px] text-on-error-container">{{ $message }}</p>
+                        <p class="m-0 text-[13px] text-on-error-container" x-show="!error">{{ $message }}</p>
                     @enderror
+                    <p class="m-0 text-[13px] text-on-error-container" x-show="error" x-text="error" x-cloak role="alert"></p>
 
                     <div class="flex gap-2.5 items-center">
                         <label class="flex-1 h-12 px-5 rounded-full border bg-white flex items-center transition-colors"
@@ -259,7 +218,8 @@
                         </label>
                         <button type="submit"
                                 :aria-label="editId ? 'Simpan perubahan' : 'Kirim'"
-                                class="w-12 h-12 rounded-full bg-primary text-white grid place-items-center border-0 cursor-pointer hover:bg-primary-hover shrink-0">
+                                :disabled="sending"
+                                class="w-12 h-12 rounded-full bg-primary text-white grid place-items-center border-0 cursor-pointer hover:bg-primary-hover shrink-0 transition-opacity disabled:opacity-60 disabled:cursor-wait">
                             <span class="msr" style="font-size:22px" x-text="editId ? 'check' : 'send'">send</span>
                         </button>
                     </div>
@@ -296,21 +256,122 @@
 
 @push('scripts')
 <script>
+    /*
+     * Chat tanpa memuat ulang halaman: kirim, ubah, dan hapus pesan lewat fetch,
+     * lalu sisipkan/ganti gelembung pesan di tempat. Posisi halaman tidak bergeser.
+     * Tanpa JavaScript, form tetap terkirim biasa (redirect).
+     */
+    function chatRoom(cfg) {
+        return {
+            ...cfg,
+            sending: false,
+            error: '',
+            startEdit(id, text) {
+                this.editId = id;
+                this.editText = text.trim();
+                this.error = '';
+                this.$nextTick(() => this.$refs.msgInput?.focus());
+            },
+            cancelEdit() {
+                this.editId = null;
+                this.editText = '';
+                this.error = '';
+            },
+            async submit(form) {
+                if (this.sending || !this.editText.trim()) return;
+                this.sending = true;
+                this.error = '';
+
+                const data = new FormData(form);
+                const thread = document.getElementById('chatThread');
+                const items = thread ? thread.querySelectorAll('[data-message-id]') : [];
+                const lastItem = items.length ? items[items.length - 1] : null;
+                if (!this.editId) {
+                    data.append('last_date', lastItem?.dataset.date ?? '');
+                    data.append('last_order_id', lastItem?.dataset.orderId ?? '');
+                    data.append('multi', this.multi ? '1' : '0');
+                }
+
+                try {
+                    const res = await fetch(form.getAttribute('action') || form.action, {
+                        method: 'POST',
+                        headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                        body: data,
+                    });
+                    const json = await res.json().catch(() => ({}));
+
+                    if (!res.ok) {
+                        this.error = json.errors?.message?.[0] ?? json.message ?? 'Pesan belum terkirim. Periksa koneksimu lalu coba lagi.';
+                        return;
+                    }
+
+                    if (this.editId) {
+                        replaceMessage(this.editId, json.html);
+                        this.cancelEdit();
+                    } else {
+                        thread.querySelector('[data-chat-empty]')?.remove();
+                        thread.insertAdjacentHTML('beforeend', json.html);
+                        this.editText = '';
+                        thread.scrollTo({ top: thread.scrollHeight, behavior: 'smooth' });
+                    }
+                    this.$nextTick(() => this.$refs.msgInput?.focus({ preventScroll: true }));
+                } catch (e) {
+                    this.error = 'Pesan belum terkirim. Periksa koneksimu lalu coba lagi.';
+                } finally {
+                    this.sending = false;
+                }
+            },
+        };
+    }
+
+    function replaceMessage(id, html) {
+        const el = document.querySelector('[data-message-id="' + id + '"]');
+        if (!el) return;
+        const tpl = document.createElement('template');
+        tpl.innerHTML = html.trim();
+        const fresh = tpl.content.querySelector('[data-message-id]');
+        if (fresh) el.replaceWith(fresh);
+    }
+
     const chatThread = document.getElementById('chatThread');
     if (chatThread) {
         chatThread.scrollTop = chatThread.scrollHeight;
     }
 
     const messagesBaseUrl = @js(url('messages'));
+    const deleteForm = document.getElementById('deleteMessageForm');
+    let deletingId = null;
 
     function openDeleteMessageModal(messageId) {
-        document.getElementById('deleteMessageForm').action = messagesBaseUrl + '/' + messageId;
+        deletingId = messageId;
+        deleteForm.action = messagesBaseUrl + '/' + messageId;
         document.getElementById('deleteMessageModal').classList.remove('hidden');
     }
 
     function closeDeleteMessageModal() {
         document.getElementById('deleteMessageModal').classList.add('hidden');
     }
+
+    deleteForm?.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        const btn = deleteForm.querySelector('button[type=submit]');
+        btn.disabled = true;
+        try {
+            const res = await fetch(deleteForm.action, {
+                method: 'POST',
+                headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                body: new FormData(deleteForm),
+            });
+            if (!res.ok) { deleteForm.submit(); return; }
+            const json = await res.json();
+            replaceMessage(deletingId, json.html);
+            closeDeleteMessageModal();
+        } catch (err) {
+            deleteForm.submit();
+        } finally {
+            btn.disabled = false;
+        }
+    });
 
     document.getElementById('deleteMessageModal')?.addEventListener('click', function (e) {
         if (e.target === this) closeDeleteMessageModal();

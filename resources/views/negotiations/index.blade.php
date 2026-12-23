@@ -125,17 +125,9 @@
 
         <div class="flex flex-wrap items-center gap-3 mt-2.5">
 
-            <span class="h-[30px] px-[14px] rounded-full bg-primary text-white text-[13px] font-bold flex items-center">
-                PBI-12
-            </span>
-
             <h1 class="text-[26px] sm:text-[32px] leading-[1.15] tracking-[-0.02em] font-bold">
-                Manajemen Negosiasi Harga
+                Negosiasi Harga
             </h1>
-
-            <span class="text-[14px] font-semibold text-on-surface-muted">
-                Sprint 2
-            </span>
 
         </div>
 

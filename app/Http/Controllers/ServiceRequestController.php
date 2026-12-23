@@ -40,7 +40,10 @@ class ServiceRequestController extends Controller
         $total = (clone $mine)->count();
 
         $requests = $mine
-            ->with(['service:id,judul,provider_id', 'service.provider:id,name'])
+            ->with([
+                'service:id,judul,provider_id', 'service.provider:id,name',
+                'order:id,request_id,code,status', 'order.payment:id,order_id,status',
+            ])
             ->when($filter !== 'semua', fn ($q) => $q->where('status', $filter))
             ->when($search !== '', fn ($q) => $q->where(fn ($sub) => $sub
                 ->where('kebutuhan', 'like', "%{$search}%")
