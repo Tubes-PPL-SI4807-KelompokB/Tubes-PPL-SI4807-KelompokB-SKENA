@@ -138,7 +138,7 @@ class WorkProgressTest extends TestCase
             ->get(route('work-progress.show', $this->paidOrder->id));
 
         $response->assertOk();
-        $response->assertSee('Tampilan hanya baca untuk pencari jasa.');
+        $response->assertSee('Pantau progres, lalu tinjau hasilnya');
         $response->assertDontSee('PERBARUI STATUS');
     }
 
@@ -147,8 +147,8 @@ class WorkProgressTest extends TestCase
     {
         $response = $this->actingAs($this->provider)
             ->patch(route('work-progress.update', $this->paidOrder->id), [
-                'status' => WorkProgress::STATUS_SELESAI,
-                'description' => 'Semua slide selesai dikerjakan.',
+                'status' => WorkProgress::STATUS_DIKERJAKAN,
+                'description' => 'Separuh slide sudah dikerjakan.',
             ]);
 
         $response->assertRedirect(route('work-progress.show', $this->paidOrder->id));
@@ -156,13 +156,13 @@ class WorkProgressTest extends TestCase
         $this->assertDatabaseHas('work_progress', [
             'order_id' => $this->paidOrder->id,
             'updated_by' => $this->provider->id,
-            'status' => WorkProgress::STATUS_SELESAI,
-            'description' => 'Semua slide selesai dikerjakan.',
+            'status' => WorkProgress::STATUS_DIKERJAKAN,
+            'description' => 'Separuh slide sudah dikerjakan.',
         ]);
 
         $this->assertDatabaseHas('orders', [
             'id' => $this->paidOrder->id,
-            'status' => Order::SELESAI,
+            'status' => Order::DIKERJAKAN,
         ]);
 
         $this->assertDatabaseHas('notifications', [

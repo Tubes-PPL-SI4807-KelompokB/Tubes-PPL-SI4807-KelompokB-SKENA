@@ -22,11 +22,13 @@ class Service extends Model
         'deskripsi',
         'harga',
         'durasi',
+        'maks_revisi',
         'status',
     ];
 
     protected $casts = [
-        'harga' => 'decimal:2',
+        'harga'       => 'decimal:2',
+        'maks_revisi' => 'integer',
     ];
 
     /**
