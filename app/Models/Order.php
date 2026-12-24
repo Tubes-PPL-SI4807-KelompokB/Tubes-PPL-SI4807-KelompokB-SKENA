@@ -48,6 +48,18 @@ class Order extends Model
 
     protected $table = 'orders';
 
+    protected static function booted(): void
+    {
+        // Harga berubah (mis. negosiasi disepakati) → potongan voucher dihitung ulang dari
+        // harga baru, agar voucher persen tetap sesuai dan nominal tidak melebihi harga.
+        static::saving(function (Order $order) {
+            if ($order->voucher_id && $order->isDirty('harga_final') && ! $order->isDirty('voucher_discount')) {
+                $voucher = $order->relationLoaded('voucher') ? $order->voucher : Voucher::find($order->voucher_id);
+                $order->voucher_discount = $voucher ? $voucher->discountFor($order->harga_jasa) : 0;
+            }
+        });
+    }
+
     protected $fillable = [
         'request_id',
         'seeker_id',
