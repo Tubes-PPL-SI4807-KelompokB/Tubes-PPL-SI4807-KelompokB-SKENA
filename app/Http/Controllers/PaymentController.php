@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\PaymentRequest;
+use App\Models\Negotiation;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Models\User;
@@ -73,6 +74,10 @@ class PaymentController extends Controller
                 ->with('success', 'Pembayaran pesanan ini sudah lunas.');
         }
 
+        if ($blocked = $this->pendingOfferRedirect($order)) {
+            return $blocked;
+        }
+
         $payment = $order->payment;
 
         return view('payments.create', compact('order', 'payment'));
@@ -87,6 +92,10 @@ class PaymentController extends Controller
 
         if ($order->payment && $order->payment->status === Payment::STATUS_LUNAS) {
             return back()->with('error', 'Pembayaran pesanan ini sudah lunas.');
+        }
+
+        if ($blocked = $this->pendingOfferRedirect($order)) {
+            return $blocked;
         }
 
         $amount  = $order->final_price ?? $order->agreed_price ?? ($order->service->price ?? 18000);
@@ -237,6 +246,26 @@ class PaymentController extends Controller
         );
     }
 
+    /**
+     * Selama masih ada penawaran harga yang menunggu jawaban (PBI-12, hanya dibaca),
+     * pembayaran ditahan: harga bisa berubah, dan penawaran itu tidak bisa diproses
+     * lagi setelah bukti bayar dikirim.
+     */
+    private function pendingOfferRedirect(Order $order)
+    {
+        $pending = Negotiation::where('order_id', $order->id)
+            ->where('status', Negotiation::STATUS_PENDING)
+            ->latest('id')
+            ->first();
+
+        if (! $pending) {
+            return null;
+        }
+
+        return redirect()->route('negotiations.show', $pending)
+            ->with('error', 'Masih ada penawaran harga yang menunggu jawaban. Selesaikan atau tarik penawaran itu dulu, lalu lanjutkan pembayaran dengan harga terbaru.');
+    }
+
     /** Penerima pembayaran: penyedia jasa pada pesanan. */
     private function payeeFor(Order $order, User $payer): int
     {
@@ -252,6 +281,12 @@ class PaymentController extends Controller
     /** Simpan berkas bukti lalu tandai pembayaran menunggu konfirmasi. */
     private function saveProof(Order $order, UploadedFile $file, array $parties): Payment
     {
+        // Bukti lama (ditolak / diganti sebelum dikonfirmasi) dihapus agar tidak menumpuk.
+        $oldProof = Payment::where('order_id', $order->id)->value('proof_path');
+        if ($oldProof) {
+            Storage::disk('public')->delete($oldProof);
+        }
+
         return Payment::updateOrCreate(['order_id' => $order->id], $parties + [
             'status'              => Payment::STATUS_MENUNGGU_KONFIRMASI,
             'proof_path'          => $file->store('payments', 'public'),
