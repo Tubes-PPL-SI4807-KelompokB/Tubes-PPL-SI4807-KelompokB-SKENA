@@ -268,7 +268,7 @@
                         <div class="text-[12px] text-on-surface-muted">
                             {{ $existingPayment->proofSizeFormatted() }}
                             @if($existingPayment->proof_uploaded_at)
-                                · diunggah {{ $existingPayment->proof_uploaded_at->translatedFormat('d M Y, H.i') }} WIB
+                                · diunggah {{ $existingPayment->proof_uploaded_at->timezone('Asia/Jakarta')->translatedFormat('d M Y, H.i') }} WIB
                             @endif
                         </div>
                     </div>

@@ -21,7 +21,7 @@
                     </span>
                 </div>
                 <p class="text-sm text-gray-500">{{ $user->email }}</p>
-                <p class="text-sm text-gray-500">{{ $user->role?->display_name ?? '—' }} · Bergabung {{ $user->created_at->format('d M Y') }}</p>
+                <p class="text-sm text-gray-500">{{ $user->role?->display_name ?? '—' }} · Bergabung {{ $user->created_at->timezone('Asia/Jakarta')->format('d M Y') }}</p>
             </div>
             <a href="{{ route('admin.users.edit', $user->id) }}"
                class="px-4 py-2 rounded-xl text-sm font-bold text-white transition-all hover:opacity-90"
@@ -72,7 +72,7 @@
             @if($user->verified_at)
             <div>
                 <p class="text-xs font-bold text-gray-400 uppercase tracking-wide mb-1">Diverifikasi Pada</p>
-                <p class="text-gray-700">{{ $user->verified_at->format('d M Y, H:i') }}</p>
+                <p class="text-gray-700">{{ $user->verified_at->timezone('Asia/Jakarta')->format('d M Y, H:i') }}</p>
             </div>
             @endif
         </div>

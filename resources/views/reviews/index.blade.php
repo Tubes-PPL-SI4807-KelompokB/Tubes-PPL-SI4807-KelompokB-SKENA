@@ -118,7 +118,7 @@
                         </div>
                         <div class="flex items-center gap-2 min-w-0">
                             <span aria-hidden="true" class="w-7 h-7 flex-none rounded-full bg-tint text-primary grid place-items-center text-[11px] font-bold">{{ $initials($o->service?->provider?->name) }}</span>
-                            <span class="text-[13px] text-on-surface-muted truncate">{{ $o->service?->provider?->name ?? 'Penyedia' }} · selesai {{ $o->updated_at?->translatedFormat('j M') }}</span>
+                            <span class="text-[13px] text-on-surface-muted truncate">{{ $o->service?->provider?->name ?? 'Penyedia' }} · selesai {{ $o->updated_at?->timezone('Asia/Jakarta')->translatedFormat('j M') }}</span>
                         </div>
                         <button type="button" @click="open(@js($modalRows['o' . $o->id]))"
                                 class="self-start h-10 px-[18px] rounded-full bg-tint text-primary hover:bg-primary hover:text-white flex items-center gap-1.5 text-[14px] font-semibold transition-colors">
@@ -207,7 +207,7 @@
                     @else
                         <p class="text-[14px] leading-normal text-on-surface-muted italic">Tanpa komentar.</p>
                     @endif
-                    <span class="mt-auto text-[13px] text-on-surface-muted">{{ $r->created_at?->isToday() ? 'Hari ini' : $r->created_at?->translatedFormat('j M Y') }}</span>
+                    <span class="mt-auto text-[13px] text-on-surface-muted">{{ $r->created_at?->timezone('Asia/Jakarta')->isToday() ? 'Hari ini' : $r->created_at?->timezone('Asia/Jakarta')->translatedFormat('j M Y') }}</span>
                 </li>
             @endforeach
         </ul>

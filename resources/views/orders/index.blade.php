@@ -14,7 +14,7 @@
 
     $isProv = $peran === 'penyedia';
     $rp  = fn ($n) => 'Rp' . number_format((float) $n, 0, ',', '.');
-    $tgl = fn ($d) => $d?->translatedFormat('j M Y');
+    $tgl = fn ($d) => $d?->timezone('Asia/Jakarta')->translatedFormat('j M Y');
     $reqTone = [
         ServiceRequest::PENDING  => $isProv ? ['Baru', '#E0ECF6', '#346284', '#3F749C'] : ['Menunggu', '#EEF4F9', '#475569', '#64748B'],
         ServiceRequest::REJECTED => ['Ditolak', '#FEE2E2', '#B91C1C', '#EF4444'],
@@ -108,7 +108,7 @@
                         $code  = '#REQ-' . str_pad((string) $item->id, 4, '0', STR_PAD_LEFT);
                         $price = $item->service?->harga ?? 0;
                         $date  = $item->isPending()
-                            ? ($isProv ? 'Masuk ' . $item->created_at->translatedFormat('j M Y, H.i') . ' WIB' : 'Diajukan ' . $tgl($item->created_at))
+                            ? ($isProv ? 'Masuk ' . $item->created_at->timezone('Asia/Jakarta')->translatedFormat('j M Y, H.i') . ' WIB' : 'Diajukan ' . $tgl($item->created_at))
                             : 'Ditolak ' . $tgl($item->updated_at);
                     }
                 @endphp
