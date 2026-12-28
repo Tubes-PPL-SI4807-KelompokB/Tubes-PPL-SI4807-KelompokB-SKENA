@@ -83,21 +83,19 @@
             <p class="text-center text-[14px] text-on-surface-muted">Belum punya akun? <a class="font-semibold text-primary hover:text-primary-hover" href="{{ route('register') }}">Daftar</a></p>
         @endunless
 
-        {{-- Sementara: pintasan akun demo (hanya tampil di lingkungan lokal, akun dari UserSeeder) --}}
-        @if(app()->environment('local'))
+        {{-- Login cepat ke akun demo (UserSeeder). Aktif di lokal, atau di server bila DEMO_LOGIN=true. --}}
+        @if(!empty($demoAccounts))
             <div class="border-t border-border pt-5">
-                <p class="text-[13px] text-on-surface-muted mb-2.5">Demo cepat (hanya di lokal)</p>
+                <p class="text-[13px] text-on-surface-muted mb-2.5">Coba cepat dengan akun demo</p>
                 <div class="flex flex-wrap gap-2">
-                    @foreach([
-                        ['Admin', 'admin_panel_settings', 'admin@skena.id'],
-                        ['Freelancer', 'storefront', 'earliyanza@student.telkomuniversity.ac.id'],
-                        ['Mahasiswa (pending)', 'school', 'dinda@student.telkomuniversity.ac.id'],
-                        ['Klien', 'person_search', 'rizal@student.telkomuniversity.ac.id'],
-                    ] as [$label, $icon, $mail])
-                        <button type="button" data-demo="{{ $mail }}"
-                                class="h-10 px-4 rounded-full bg-tint text-primary hover:bg-primary hover:text-white flex items-center gap-1.5 text-[14px] font-semibold transition-colors">
-                            <span class="msr" style="font-size:18px">{{ $icon }}</span>Masuk sebagai {{ $label }}
-                        </button>
+                    @foreach($demoAccounts as $peran => $akun)
+                        <form method="POST" action="{{ route('login.demo', $peran) }}">
+                            @csrf
+                            <button type="submit"
+                                    class="h-10 px-4 rounded-full bg-tint text-primary hover:bg-primary hover:text-white flex items-center gap-1.5 text-[14px] font-semibold transition-colors">
+                                <span class="msr" style="font-size:18px" aria-hidden="true">{{ $akun['icon'] }}</span>Masuk sebagai {{ $akun['label'] }}
+                            </button>
+                        </form>
                     @endforeach
                 </div>
             </div>
@@ -105,18 +103,3 @@
     </div>
 </div>
 @endsection
-
-@if(app()->environment('local'))
-    @push('scripts')
-    <script>
-        // Pintasan demo: isi akun seeder (password123) lalu langsung masuk
-        document.querySelectorAll('[data-demo]').forEach(function (b) {
-            b.addEventListener('click', function () {
-                document.getElementById('email').value = b.dataset.demo;
-                document.getElementById('password').value = 'password123';
-                document.getElementById('loginForm').requestSubmit();
-            });
-        });
-    </script>
-    @endpush
-@endif
