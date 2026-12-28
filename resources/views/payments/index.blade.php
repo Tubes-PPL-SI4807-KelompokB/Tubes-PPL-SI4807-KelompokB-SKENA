@@ -101,7 +101,7 @@
 
                 <span class="text-[14px] text-on-surface-variant">
                     {{ $pay->proof_uploaded_at
-                        ? $pay->proof_uploaded_at->translatedFormat('d M Y, H.i') . ' WIB'
+                        ? $pay->proof_uploaded_at->timezone('Asia/Jakarta')->translatedFormat('d M Y, H.i') . ' WIB'
                         : '—' }}
                 </span>
 

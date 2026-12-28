@@ -15,7 +15,7 @@
         'rejected'  => ['#FEE2E2', '#B91C1C', '#EF4444'],
         'cancelled' => ['#F1F5F9', '#475569', '#94A3B8'],
     ];
-    $tgl = fn ($d) => $d?->translatedFormat('j M Y');
+    $tgl = fn ($d) => $d?->timezone('Asia/Jakarta')->translatedFormat('j M Y');
 @endphp
 
 @section('content')

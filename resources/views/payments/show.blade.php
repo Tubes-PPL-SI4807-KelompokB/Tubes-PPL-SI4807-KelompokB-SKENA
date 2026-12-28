@@ -66,7 +66,7 @@
                 <div class="text-label-sm tracking-widest text-on-surface-muted uppercase">TANGGAL</div>
                 <div class="font-semibold text-[16px] leading-snug mt-2">
                     {{ $payment->proof_uploaded_at
-                        ? $payment->proof_uploaded_at->translatedFormat('d M Y, H.i') . ' WIB'
+                        ? $payment->proof_uploaded_at->timezone('Asia/Jakarta')->translatedFormat('d M Y, H.i') . ' WIB'
                         : '—' }}
                 </div>
             </div>
@@ -142,7 +142,7 @@
                 <span class="inline-flex items-center gap-2 h-8 px-[14px] rounded-full font-semibold text-[13px] bg-success-container text-on-success-container mt-[6px]">
                     <span class="w-[7px] h-[7px] rounded-full bg-success"></span>
                     Lunas · {{ $payment->confirmed_at
-                        ? $payment->confirmed_at->translatedFormat('d M Y, H.i') . ' WIB'
+                        ? $payment->confirmed_at->timezone('Asia/Jakarta')->translatedFormat('d M Y, H.i') . ' WIB'
                         : '' }}
                 </span>
                 <a href="{{ route('orders.index') }}"

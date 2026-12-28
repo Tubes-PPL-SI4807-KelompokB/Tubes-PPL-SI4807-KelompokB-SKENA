@@ -9,7 +9,9 @@ class DatabaseSeeder extends Seeder
     /**
      * Seed bawaan: akun, role, kategori, skill, jasa, portofolio, voucher, log admin, dan moderasi.
      * Daftar request jasa, pesanan, dan pembayaran sengaja dibiarkan kosong agar
-     * alur pemesanan bisa dicoba dari awal. Data contoh transaksi tetap tersedia:
+     * alur pemesanan bisa dicoba dari awal. Untuk demo dengan data transaksi lengkap:
+     *   php artisan migrate:fresh --seeder=DemoSeeder
+     * Data contoh transaksi juga bisa diisi satu per satu:
      *   php artisan db:seed --class=ServiceRequestSeeder   (PBI-10)
      *   php artisan db:seed --class=OrderSeeder            (PBI-11)
      *   php artisan db:seed --class=PaymentSeeder          (PBI-13)

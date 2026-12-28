@@ -140,7 +140,7 @@
                     <div class="h-px bg-border mt-auto"></div>
 
                     <div class="flex items-center gap-1.5">
-                        <span class="text-[13px] leading-normal text-on-surface-muted">Diperbarui {{ $s->updated_at?->translatedFormat('j M Y') }}</span>
+                        <span class="text-[13px] leading-normal text-on-surface-muted">Diperbarui {{ $s->updated_at?->timezone('Asia/Jakarta')->translatedFormat('j M Y') }}</span>
                         <button type="button" class="{{ $ibtn }} ml-auto text-on-surface hover:border-secondary" aria-label="Ubah {{ $s->skill->name }}"
                                 @click="open(@js($rows[$s->id]))"><span class="msr" style="font-size:18px" aria-hidden="true">edit</span></button>
                         <button type="button" class="{{ $ibtn }} text-on-error-container hover:bg-error-container" aria-label="Hapus {{ $s->skill->name }}"

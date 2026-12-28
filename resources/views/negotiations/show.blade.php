@@ -148,7 +148,7 @@
             <div class="flex justify-between gap-4 text-sm">
                 <span class="text-on-surface-muted">Tanggal pesanan</span>
                 <span class="font-semibold text-right">
-                    {{ $order->created_at?->translatedFormat('j M Y, H:i') ?? '-' }}
+                    {{ $order->created_at?->timezone('Asia/Jakarta')->translatedFormat('j M Y, H:i') ?? '-' }}
                 </span>
             </div>
 
@@ -264,7 +264,7 @@
                             </p>
 
                             <p class="text-xs text-on-surface-muted">
-                                {{ $offer->created_at?->translatedFormat('j M, H:i') }}
+                                {{ $offer->created_at?->timezone('Asia/Jakarta')->translatedFormat('j M, H:i') }}
                             </p>
                         </div>
 
