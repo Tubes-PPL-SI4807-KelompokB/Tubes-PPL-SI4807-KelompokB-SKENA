@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -12,9 +13,51 @@ use Illuminate\Support\Facades\Auth;
  */
 class LoginController extends Controller
 {
+    /** Akun demo dari UserSeeder untuk login cepat. Admin & akun pending hanya di lokal. */
+    public const DEMO_ACCOUNTS = [
+        'klien'    => ['label' => 'Klien',         'icon' => 'person_search',        'email' => 'rizal@student.telkomuniversity.ac.id'],
+        'penyedia' => ['label' => 'Penyedia Jasa', 'icon' => 'storefront',           'email' => 'earliyanza@student.telkomuniversity.ac.id'],
+        'admin'    => ['label' => 'Admin',         'icon' => 'admin_panel_settings', 'email' => 'admin@skena.id', 'local' => true],
+        'pending'  => ['label' => 'Mahasiswa (pending)', 'icon' => 'school',        'email' => 'dinda@student.telkomuniversity.ac.id', 'local' => true],
+    ];
+
     public function showLoginForm()
     {
-        return view('auth.login');
+        return view('auth.login', ['demoAccounts' => self::demoAccounts()]);
+    }
+
+    /** Akun login cepat yang boleh dipakai di lingkungan ini (kosong bila fitur mati). */
+    public static function demoAccounts(): array
+    {
+        $local = app()->environment('local');
+
+        if (! $local && ! config('skena.demo_login')) {
+            return [];
+        }
+
+        return array_filter(self::DEMO_ACCOUNTS, fn ($akun) => $local || empty($akun['local']));
+    }
+
+    /** Login cepat ke akun demo tanpa mengetik email & kata sandi. */
+    public function demoLogin(Request $request, string $peran)
+    {
+        $akun = self::demoAccounts()[$peran] ?? abort(404);
+        $user = User::where('email', $akun['email'])->first();
+
+        if (! $user || $user->status !== 'active') {
+            return back()->withErrors([
+                'email' => 'Akun demo ' . $akun['label'] . ' belum tersedia. Masuk dengan email dan kata sandi, atau minta admin menjalankan seeder.',
+            ]);
+        }
+
+        Auth::login($user);
+        $request->session()->regenerate();
+
+        if ($user->isAdmin()) {
+            return redirect()->route('admin.dashboard')->with('success', 'Masuk sebagai akun demo Admin.');
+        }
+
+        return redirect()->route('dashboard')->with('success', 'Masuk sebagai akun demo ' . $akun['label'] . ' (' . $user->name . ').');
     }
 
     public function login(Request $request)

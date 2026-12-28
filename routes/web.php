@@ -44,6 +44,10 @@ Route::middleware('guest')->group(function () {
     Route::post('/register', [RegisterController::class, 'register']);
     Route::get('/login', [LoginController::class, 'showLoginForm'])->name('login');                 // FR-02
     Route::post('/login', [LoginController::class, 'login']);
+    Route::post('/login/demo/{peran}', [LoginController::class, 'demoLogin'])
+        ->whereIn('peran', array_keys(LoginController::DEMO_ACCOUNTS))
+        ->middleware('throttle:20,1')
+        ->name('login.demo');
 });
 
 // ── Publik ─────────────────────────────────────────────────────────────────
